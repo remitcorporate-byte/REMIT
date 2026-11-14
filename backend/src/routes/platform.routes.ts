@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { platformAllowlist, protectPlatform, requirePlatformPermission as permit } from '../middleware/platformAuth';
 import * as auth from '../controllers/platform/auth.controller';
 import * as consoleController from '../controllers/platform/console.controller';
@@ -7,7 +7,7 @@ import { platformOverview } from '../services/platformMetrics.service';
 
 const router = Router();
 router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, platformAllowlist);
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, keyGenerator: req => `${req.ip}:${String(req.body?.email || req.body?.challengeId || '').toLowerCase()}`, message: { success: false, error: 'Too many attempts, try again later' } });
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, keyGenerator: req => `${ipKeyGenerator(req.ip || '')}:${String(req.body?.email || req.body?.challengeId || '').toLowerCase()}`, message: { success: false, error: 'Too many attempts, try again later' } });
 router.post('/auth/login', limiter, auth.login);
 router.post('/auth/verify', limiter, auth.verify);
 router.post('/auth/refresh', auth.refresh);
