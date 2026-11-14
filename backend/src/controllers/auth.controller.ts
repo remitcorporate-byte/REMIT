@@ -24,7 +24,7 @@ function setRefreshCookie(res: Response, token: string) {
 function clearRefreshCookie(res: Response) { res.setHeader('Set-Cookie', 'remit_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; SameSite=Lax'); }
 function refreshFromRequest(req: Request) { return (req.body as { refreshToken?: string } | undefined)?.refreshToken || parseCookieHeader(req.headers.cookie).remit_rt; }
 function userPayload(user: any) {
-  return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, companyName: user.company?.name || user.ownedCompany?.name };
+  return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, companyName: user.company?.name || user.ownedCompany?.name, company: { isActive: (user.company || user.ownedCompany)?.isActive ?? true } };
 }
 function requestMeta(req: Request) { return { userAgent: req.get('user-agent') || undefined, ipAddress: req.ip, deviceName: req.header('X-Device-Name') || undefined }; }
 async function issueSession(res: Response, req: Request, user: any, family?: { id: string; createdAt: Date }) {
@@ -161,7 +161,7 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
 };
 
 export const getMe = async (req: Request, res: Response, next: NextFunction) => {
-  try { const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { company: { include: { wallet: { select: { id: true, balance: true, currency: true } } } } } }); if (!user) throw new AppError('User not found', 404); res.json({ success: true, data: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, company: user.company ? { id: user.company.id, name: user.company.name, email: user.company.email, wallet: user.company.wallet } : null } }); } catch (error) { next(error); }
+  try { const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { company: { include: { wallet: { select: { id: true, balance: true, currency: true } } } } } }); if (!user) throw new AppError('User not found', 404); res.json({ success: true, data: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, company: user.company ? { id: user.company.id, name: user.company.name, email: user.company.email, isActive: user.company.isActive, wallet: user.company.wallet } : null } }); } catch (error) { next(error); }
 };
 
 export { safeEqualText };

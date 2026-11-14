@@ -36,6 +36,9 @@ function getErrorDetail(error: unknown) {
 export async function processPayroll(data: ProcessPayrollData) {
   const { payrollId, companyId } = data;
 
+  const active = await prisma.company.findUnique({ where: { id: companyId }, select: { isActive: true } });
+  if (!active?.isActive) { console.log(`[ProcessPayroll] Skipping suspended company ${companyId}`); return; }
+
   console.log(`[ProcessPayroll] Starting payroll ${payrollId}`);
 
   try {
@@ -47,6 +50,7 @@ export async function processPayroll(data: ProcessPayrollData) {
           companyId,
           status: 'SCHEDULED',
           scheduledDate: { lte: now },
+          company: { isActive: true },
         },
         data: {
           status: 'PROCESSING',
