@@ -19,8 +19,14 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((module) => ({ default: module.TransactionsPage })))
 const WalletPage = lazy(() => import('./pages/WalletPage').then((module) => ({ default: module.WalletPage })))
 const SupportPage = lazy(() => import('./pages/SupportPage').then((module) => ({ default: module.SupportPage })))
+const PlatformConsole = lazy(() => import('./platform/PlatformConsole').then((module) => ({ default: module.PlatformConsole })))
 
 export default function App() {
+  if (window.location.pathname.startsWith('/console')) return <Suspense fallback={<LoadingState label="Loading Platform Console..." fullScreen />}><PlatformConsole /></Suspense>
+  return <TenantApp />
+}
+
+function TenantApp() {
   const { user, booting, can, setAuthenticatedUser, logout } = useAuth()
   const [view, setView] = useState<View>('dashboard')
   const [publicView, setPublicView] = useState<PublicView>('landing')
@@ -76,6 +82,7 @@ export default function App() {
         logout()
         setView('dashboard')
       }}>
+        {user.company?.isActive === false ? <div role="alert" className="card" style={{ borderColor: '#c42b2b', color: '#8a1f1f', marginBottom: 16 }}>Your company account is suspended. Contact REMIT support.</div> : null}
         <CurrentPage />
       </AppShell>
     </Suspense>
