@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { formatDate, formatNaira } from '../api'
 import { platformApi, platformRefresh, platformStore } from './api'
+import { platformIdleState } from './idle'
 import './console.css'
 
 const sections = ['Overview', 'Companies', 'Payroll', 'Transactions', 'Support', 'Audit', 'Staff'] as const
@@ -16,8 +17,10 @@ export function PlatformConsole() {
   const [user, setUser] = useState<any>(platformStore.user())
   const [booting, setBooting] = useState(true)
   const [idle, setIdle] = useState(Date.now())
+  const [now, setNow] = useState(Date.now())
   useEffect(() => { const listener = () => setPath(location.pathname.slice('/console'.length) || ''); window.addEventListener('popstate', listener); platformRefresh().then(setUser).finally(() => setBooting(false)); return () => window.removeEventListener('popstate', listener) }, [])
-  useEffect(() => { const touch = () => setIdle(Date.now()); for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, touch); const timer = window.setInterval(() => { if (Date.now() - idle > 30 * 60000) { platformStore.clear(); setUser(null); nav('/login') } }, 10000); return () => { for (const event of ['pointerdown', 'keydown']) window.removeEventListener(event, touch); clearInterval(timer) } }, [idle])
+  useEffect(() => { const touch = () => { const time = Date.now(); setIdle(time); setNow(time) }; for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, touch); const timer = window.setInterval(() => setNow(Date.now()), 10000); return () => { for (const event of ['pointerdown', 'keydown']) window.removeEventListener(event, touch); clearInterval(timer) } }, [])
+  useEffect(() => { if (user && platformIdleState(idle, now) === 'expired') { platformStore.clear(); setUser(null); nav('/login') } }, [idle, now, user])
   if (booting) return <main className="pc-loading">Checking staff session…</main>
   if (path === '/set-password') return <SetPassword />
   if (!user || path === '/login') return <Login onLogin={u => { setUser(u); nav('') }} />
@@ -25,7 +28,7 @@ export function PlatformConsole() {
   const section = available.find(s => s !== 'Overview' && path.startsWith(paths[s])) || 'Overview'
   return <div className="pc-shell">
     <aside className="pc-sidebar"><div className="pc-brand"><span className="pc-mark"><i/><i/><i/><i/></span><div><strong>REMIT</strong><small>Platform Console</small></div></div><nav>{available.map(s => <button key={s} className={section === s ? 'active' : ''} onClick={() => nav(paths[s])}>{s}</button>)}</nav><div className="pc-identity"><span>{user.firstName} {user.lastName}</span><small>{label(user.role)}</small><button onClick={() => platformApi.logout().finally(() => { setUser(null); nav('/login') })}>Sign out</button></div></aside>
-    <main className="pc-main"><div className="pc-topbar">Platform Console <span>{label(user.role)}</span></div>{Date.now() - idle > 25 * 60000 ? <div className="pc-warning">Your session will end after 30 minutes of inactivity.</div> : null}<header><p>REMIT / PLATFORM</p><h1>{section}</h1></header>
+    <main className="pc-main"><div className="pc-topbar">Platform Console <span>{label(user.role)}</span></div>{platformIdleState(idle, now) === 'warning' ? <div className="pc-warning">Your session will end after 30 minutes of inactivity.</div> : null}<header><p>REMIT / PLATFORM</p><h1>{section}</h1></header>
       {path === '' ? <Overview /> : path.startsWith('/companies/') ? <CompanyDetail id={path.split('/')[2]} user={user} /> : path === '/companies' ? <Companies /> : path.startsWith('/payroll/') ? <PayrollDetail id={path.split('/')[2]} /> : path === '/payroll' ? <Payroll /> : path === '/transactions' ? <Transactions /> : path === '/support' ? <Support user={user} /> : path === '/audit' && can(user, 'audit.read') ? <Audit /> : path === '/staff' && can(user, 'staff.manage') ? <Staff /> : <p>Page not found.</p>}
     </main></div>
 }

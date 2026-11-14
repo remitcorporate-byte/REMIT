@@ -15,7 +15,8 @@ import { auditData, platformAudit } from '../../services/platformAudit.service';
 const invalid = () => new AppError('Invalid credentials', 401);
 const dummyHash = bcrypt.hashSync('remit-platform-timing', 12);
 const safe = (u: { id: string; email: string; firstName: string; lastName: string; role: any }) => ({ id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, permissions: getPermissions(u.role) });
-const cookie = (res: Response, token: string, maxAge = platformAbsoluteMs / 1000) => res.setHeader('Set-Cookie', `remit_platform_rt=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/api/v1/platform; HttpOnly; SameSite=${config.auth.cookieCrossSite ? 'None' : 'Lax'}${config.env === 'production' || config.auth.cookieCrossSite ? '; Secure' : ''}`);
+export const platformRefreshCookie = (token: string, maxAge = platformAbsoluteMs / 1000, production = config.env === 'production', crossSite = config.auth.cookieCrossSite) => `remit_platform_rt=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/api/v1/platform; HttpOnly; SameSite=${crossSite ? 'None' : 'Lax'}${production || crossSite ? '; Secure' : ''}`;
+const cookie = (res: Response, token: string, maxAge = platformAbsoluteMs / 1000) => res.setHeader('Set-Cookie', platformRefreshCookie(token, maxAge));
 const handle = (next: NextFunction, e: unknown) => next(e instanceof z.ZodError ? new AppError(e.errors.map(x => x.message).join(', '), 400) : e);
 
 export async function login(req: Request, res: Response, next: NextFunction) {
