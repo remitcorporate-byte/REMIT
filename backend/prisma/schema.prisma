@@ -16,6 +16,92 @@ enum Role {
   EMPLOYEE
 }
 
+enum PlatformRole {
+  SUPER_ADMIN
+  SUPPORT_AGENT
+  AUDITOR
+}
+
+enum PlatformCodePurpose {
+  LOGIN
+  SET_PASSWORD
+}
+
+model PlatformUser {
+  id String @id @default(uuid())
+  email String @unique
+  firstName String
+  lastName String
+  password String?
+  role PlatformRole
+  isActive Boolean @default(true)
+  passwordChangedAt DateTime?
+  lastLoginAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdById String?
+  createdBy PlatformUser? @relation("PlatformCreator", fields: [createdById], references: [id])
+  createdStaff PlatformUser[] @relation("PlatformCreator")
+  sessions PlatformSession[]
+  codes PlatformOneTimeCode[]
+  auditLogs PlatformAuditLog[]
+  suspendedCompanies Company[] @relation("CompanySuspender")
+  assignedTickets SupportTicket[] @relation("PlatformAssignee")
+  supportMessages SupportMessage[] @relation("PlatformMessageAuthor")
+}
+
+model PlatformSession {
+  id String @id @default(uuid())
+  userId String
+  refreshTokenHash String @unique
+  familyId String
+  userAgent String?
+  ipAddress String?
+  deviceName String?
+  createdAt DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  revokedReason String?
+  replacedById String?
+  user PlatformUser @relation(fields: [userId], references: [id])
+  @@index([userId])
+  @@index([familyId])
+}
+
+model PlatformOneTimeCode {
+  id String @id @default(uuid())
+  userId String
+  purpose PlatformCodePurpose
+  codeHash String
+  attempts Int @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  user PlatformUser @relation(fields: [userId], references: [id])
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+model PlatformAuditLog {
+  id String @id @default(uuid())
+  actorId String?
+  action String
+  companyId String?
+  entityType String
+  entityId String?
+  metadata Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  actor PlatformUser? @relation(fields: [actorId], references: [id])
+  company Company? @relation(fields: [companyId], references: [id])
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([companyId])
+  @@index([action])
+}
+
 enum AuthProvider {
   LOCAL
   GOOGLE
@@ -178,6 +264,9 @@ model Company {
   address   String?
   ownerId   String   @unique
   isActive  Boolean  @default(true)
+  suspendedAt DateTime?
+  suspendedReason String?
+  suspendedById String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -190,6 +279,8 @@ model Company {
   notifications  Notification[]
   auditLogs      AuditLog[]
   supportTickets SupportTicket[]
+  suspendedBy PlatformUser? @relation("CompanySuspender", fields: [suspendedById], references: [id])
+  platformAuditLogs PlatformAuditLog[]
 
   @@index([ownerId])
 }
@@ -371,6 +462,7 @@ model SupportTicket {
   createdById   String
   payrollId     String?
   transactionId String?
+  assignedToId String?
   category      SupportTicketCategory
   priority      SupportTicketPriority @default(NORMAL)
   status        SupportTicketStatus   @default(OPEN)
@@ -386,6 +478,7 @@ model SupportTicket {
   payroll     Payroll?         @relation(fields: [payrollId], references: [id])
   transaction Transaction?     @relation(fields: [transactionId], references: [id])
   messages    SupportMessage[]
+  assignedTo PlatformUser? @relation("PlatformAssignee", fields: [assignedToId], references: [id])
 
   @@index([companyId, status])
   @@index([companyId, lastMessageAt])
@@ -398,6 +491,7 @@ model SupportMessage {
   id           String               @id @default(uuid())
   ticketId     String
   authorUserId String?
+  authorPlatformUserId String?
   senderType   SupportMessageSender @default(CUSTOMER)
   body         String
   isInternal   Boolean              @default(false)
@@ -405,6 +499,7 @@ model SupportMessage {
 
   ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   author User?         @relation("SupportMessageAuthor", fields: [authorUserId], references: [id])
+  platformAuthor PlatformUser? @relation("PlatformMessageAuthor", fields: [authorPlatformUserId], references: [id])
 
   @@index([ticketId, createdAt])
   @@index([authorUserId])

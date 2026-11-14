@@ -19,6 +19,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "db:seed": "ts-node prisma/seed.ts"
+    ,"platform:create-admin": "ts-node scripts/create-platform-admin.ts"
   },
   "keywords": [
     "payroll",
