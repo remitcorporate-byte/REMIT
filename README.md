@@ -2,6 +2,8 @@
 
 REMIT is a Nigerian payroll platform that funds company wallets and pays employees through Paystack.
 
+Internal staff use the [Platform Console](docs/PLATFORM_CONSOLE.md) at `/console`. Bootstrap its first Super Admin with `cd backend && pnpm platform:create-admin`.
+
 ## Stack
 
 - **Backend:** Node.js, Express 5, Prisma, PostgreSQL, BullMQ, Redis, and Paystack.

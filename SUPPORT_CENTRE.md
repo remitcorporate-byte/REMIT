@@ -8,16 +8,14 @@ OWNER and ADMIN users can close tickets. EMPLOYEE accounts receive no support
 permissions because the employee portal remains outside the current product.
 
 REMIT platform support staff are deliberately not represented by a company
-ADMIN role. Cross-company support operations require a separate platform
-identity and authorization boundary and are the next support slice.
+ADMIN role. The [Platform Console](docs/PLATFORM_CONSOLE.md) now provides a separate staff identity, cross-company queue, assignment, status changes, public replies, and internal notes.
 
 ## Data model
 
 - `SupportTicket` stores the company, creator, category, priority, status,
   subject, activity timestamps, and an optional linked payroll or transaction.
 - `SupportMessage` stores the conversation. Messages identify customer,
-  support, and system senders and support private internal notes for the future
-  platform console.
+  support, and system senders and private internal notes for platform staff.
 - Every ticket query is scoped by `companyId`.
 - A linked payroll or transaction is accepted only when it belongs to the same
   company as the authenticated user.
@@ -56,12 +54,9 @@ database together with all preceding migrations. It was applied to the
 configured live Supabase database on August 1, 2026, and Prisma confirmed that
 all eight migrations are up to date.
 
-## Next support slice
+## Platform support delivery
 
-1. Introduce platform staff identities and `SUPPORT_AGENT` / `SUPPORT_ADMIN`
-   permissions outside company roles.
-2. Add a cross-company queue with assignment, status changes, internal notes,
-   and support replies.
-3. Notify ticket participants when support replies or changes status.
-4. Add attachment storage, file validation, and retention rules.
-5. Add response-time metrics and escalation policies.
+The Platform Console delivered separate `SUPER_ADMIN`, `SUPPORT_AGENT`, and
+`AUDITOR` identities, a cross-company queue, assignment, status controls,
+public replies, and internal notes. Public replies notify the ticket creator.
+Attachment storage and escalation policies remain outside the Platform Console v1 scope.
