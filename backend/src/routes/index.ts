@@ -10,6 +10,7 @@ import notificationRoutes from './notification.routes';
 import webhookRoutes from './webhook.routes';
 import teamRoutes from './team.routes';
 import supportRoutes from './support.routes';
+import platformRoutes from './platform.routes';
 import { payrollQueue } from '../queues/payroll.queue';
 
 const router = Router();
@@ -66,5 +67,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/webhooks', webhookRoutes);
 router.use('/team', teamRoutes);
 router.use('/support', supportRoutes);
+router.use('/platform', platformRoutes);
 
 export default router;
