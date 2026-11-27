@@ -67,3 +67,27 @@ The existing local integration runner can include this check with
 `DATABASE_URL` and `PORT` overrides).
 
 Operational deployment and support notes remain in the root documentation files. Historical architecture documents are in [`docs/archive`](docs/archive/).
+
+## Paymeo custom domain
+
+Production web: https://paymeo.app. API base: https://api.paymeo.app/api/v1.
+Set `FRONTEND_URL=https://paymeo.app` (comma-separated with `https://www.paymeo.app` if used),
+`APP_URL=https://paymeo.app`, and `EMAIL_FROM=Paymeo <no-reply@paymeo.app>`.
+Set frontend `VITE_API_URL=https://api.paymeo.app/api/v1` at build time and mobile
+`EXPO_PUBLIC_API_URL=https://api.paymeo.app/api/v1`; keep localhost values for development.
+
+Add the apex and API custom domains to your hosting services and use their supplied
+DNS records: A/AAAA or ALIAS/ANAME for the apex as supported by your DNS provider,
+CNAME for `api` and optionally `www` pointing to the host-provided targets.
+Wait for managed TLS certificates before switching traffic. Do not guess IP addresses.
+For Cloud Run, use supported domain mapping or an HTTPS load balancer and its DNS targets.
+
+Use `COOKIE_CROSS_SITE=false`: HTTPS web and API are different origins but the same
+site. The production refresh cookie is Secure, HttpOnly, SameSite=Lax, scoped to
+`/api/v1/auth` on the API host; no shared cookie Domain is required. Requests must
+include credentials and CORS must allow the exact web origin. If retaining unrelated
+hosting domains, set `COOKIE_CROSS_SITE=true` (SameSite=None; Secure).
+
+Verify paymeo.app in Resend and publish the SPF and DKIM records supplied by Resend
+at their specified names. Merge SPF policies where necessary rather than publishing
+duplicate SPF records. Verify the domain before using the production sender.

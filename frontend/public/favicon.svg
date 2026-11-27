@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="224" fill="#1f0b20"/>
-  <g fill="#fff8ee">
-    <rect x="197" y="197" width="292" height="292" rx="35"/>
-    <rect x="197" y="535" width="292" height="292" rx="35"/>
-    <rect x="535" y="535" width="292" height="292" rx="35"/>
-  </g>
-  <rect x="535" y="197" width="292" height="292" rx="35" fill="#ff5a27"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="orange" x2="100%" y2="100%"><stop stop-color="#FF7A4D"/><stop offset=".5" stop-color="#E85D2A"/><stop offset="1" stop-color="#C94719"/></linearGradient><linearGradient id="fold" x2="100%" y2="100%"><stop stop-color="#2B132B"/><stop offset="1" stop-color="#1F0B20"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#1F0B20"/><g transform="translate(26 45) scale(.9)"><path fill="url(#orange)" fill-rule="evenodd" d="M142 52 Q146 32 169 32 H317 C444 32 459 223 334 256 L236 278 Q220 354 98 402 Q135 325 136 263 Z M263 102 Q250 96 247 111 L231 202 Q229 217 244 211 L335 164 Q350 156 337 147 Z"/><path fill="url(#fold)" d="M136 263 Q187 278 236 278 Q218 315 185 336 Q187 284 136 263Z"/><path d="M168 55 H310" fill="none" stroke="#FF5A27" stroke-width="7" stroke-linecap="round"/></g></svg>

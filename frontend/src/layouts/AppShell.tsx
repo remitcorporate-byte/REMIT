@@ -23,7 +23,7 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
     <div className="operations-shell">
       <aside className={clsx('operations-sidebar', open ? 'is-open' : '')}>
         <div className="operations-brand">
-          <span aria-hidden="true"><i /><i /><i /><i /></span>
+          <img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
           <strong>REMIT</strong>
           <button onClick={() => setOpen(false)} aria-label="Close menu"><X size={19} /></button>
         </div>

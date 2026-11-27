@@ -8,7 +8,7 @@ import './auth.css'
 type Mode = 'login' | 'register'
 
 function AuthBrand() {
-  return <span className="auth-brand"><span aria-hidden="true"><i /><i /><i /><i /></span><strong>REMIT</strong></span>
+  return <span className="auth-brand"><img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} /><strong>REMIT</strong></span>
 }
 
 export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {

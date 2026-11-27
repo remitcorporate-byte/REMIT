@@ -44,7 +44,7 @@ const roles = ['Owner', 'Admin', 'Finance', 'Viewer', 'Employee']
 function RemitMark() {
   return (
     <span className="remit-brand" aria-label="REMIT">
-      <span className="remit-mark" aria-hidden="true"><i /><i /><i /><i /></span>
+      <img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
       <strong>REMIT</strong>
     </span>
   )

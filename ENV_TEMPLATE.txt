@@ -49,7 +49,7 @@ USE_PAYSTACK_MOCK=false
 # ======================
 # Get from: https://app.sendgrid.com/settings/api_keys
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-EMAIL_FROM=noreply@yourapp.com
+EMAIL_FROM=REMIT <no-reply@localhost>
 
 # Alternative: Use Gmail SMTP (for development)
 # EMAIL_SERVICE=gmail
@@ -135,3 +135,11 @@ PLATFORM_ADMIN_PASSWORD=
 # 3. Use live keys in production only
 # 4. Generate strong secrets (min 32 chars)
 # 5. Keep this file secure
+
+# Production (retain localhost defaults above for development):
+# FRONTEND_URL=https://paymeo.app,https://www.paymeo.app
+# APP_URL=https://paymeo.app
+# EMAIL_FROM=Paymeo <no-reply@paymeo.app>
+# EXPO_PUBLIC_API_URL=https://api.paymeo.app/api/v1
+# VITE_API_URL=https://api.paymeo.app/api/v1
+# COOKIE_CROSS_SITE=false

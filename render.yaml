@@ -17,7 +17,7 @@ services:
       - key: PAYROLL_QUEUE_MODE
         value: in-process
       - key: FRONTEND_URL
-        sync: false
+        value: "https://paymeo.app"
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -33,11 +33,11 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        sync: false
+        value: "Paymeo <no-reply@paymeo.app>"
       - key: APP_URL
-        sync: false
+        value: "https://paymeo.app"
       - key: COOKIE_CROSS_SITE
-        value: "true"
+        value: "false"
       - key: REQUIRE_APPROVAL_OTP
         value: "true"
 
@@ -52,7 +52,7 @@ services:
       - key: NODE_VERSION
         value: 22
       - key: VITE_API_URL
-        sync: false
+        value: "https://api.paymeo.app/api/v1"
     routes:
       - type: rewrite
         source: /*
