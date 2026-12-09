@@ -1,4 +1,4 @@
-# REMIT Platform Console
+# Paymeo Platform Console
 
 The internal console is available at `/console`. Staff sign in with a separate account and an email code. Tenant accounts cannot access it, and staff accounts cannot access tenant routes.
 

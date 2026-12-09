@@ -1,10 +1,10 @@
-# REMIT Platform Console — Product & Engineering Spec (v1)
+# Paymeo Platform Console — Product & Engineering Spec (v1)
 
 Status: approved for build. Author: product/review. Implementer: Codex. All product decisions below are final for v1; do not re-open them, implement them.
 
 ## 1. Why
 
-Every role in REMIT today (Owner, Admin, Finance, Viewer, Employee) is scoped to one company (`companyId`). Nobody at REMIT can see across companies, so operating the platform (support, stuck payroll, failed transfers, abuse, growth) means querying the database by hand. The Platform Console is the internal tool REMIT staff use to oversee and operate the whole platform. `SUPPORT_CENTRE.md` already commits to this: platform staff are *not* modelled as a company role, and the cross-company support queue is future work.
+Every role in Paymeo today (Owner, Admin, Finance, Viewer, Employee) is scoped to one company (`companyId`). Nobody at Paymeo can see across companies, so operating the platform (support, stuck payroll, failed transfers, abuse, growth) means querying the database by hand. The Platform Console is the internal tool Paymeo staff use to oversee and operate the whole platform. `SUPPORT_CENTRE.md` already commits to this: platform staff are *not* modelled as a company role, and the cross-company support queue is future work.
 
 ## 2. Principles (these drive every decision)
 
@@ -138,8 +138,8 @@ All list endpoints: consistent `{ success, data, pagination }` envelope matching
 ### 5.5 Suspended-company enforcement (changes tenant behaviour — keep it minimal and tested)
 
 When `Company.isActive = false`:
-- Tenant users can still sign in, read all their data, and use support, so they can see why and contact REMIT.
-- Blocked with HTTP 403 and code `COMPANY_SUSPENDED` and message "Your company account is suspended. Contact REMIT support.": wallet funding initiation, creating/updating/approving/scheduling payroll, employee create/update/deactivate, team member changes, and processing of scheduled payroll by the scheduler/worker (skip and log, do not mark failed).
+- Tenant users can still sign in, read all their data, and use support, so they can see why and contact Paymeo.
+- Blocked with HTTP 403 and code `COMPANY_SUSPENDED` and message "Your company account is suspended. Contact Paymeo support.": wallet funding initiation, creating/updating/approving/scheduling payroll, employee create/update/deactivate, team member changes, and processing of scheduled payroll by the scheduler/worker (skip and log, do not mark failed).
 - Implement once as a middleware/guard (e.g. `requireActiveCompany`) applied to those routes and as a check in the payroll scheduler and worker. Do not sprinkle ad hoc checks.
 - Existing in-flight transfers already submitted to Paystack are left alone; webhooks must keep processing normally.
 - Frontend (web and mobile API clients): surface the 403 `COMPANY_SUSPENDED` message clearly. Add a persistent banner on the tenant web app when the company is suspended (user payload gains `company.isActive`). Mobile: only show the same message in the existing error handling; no new screens.
@@ -167,7 +167,7 @@ Use efficient aggregate queries (Prisma `groupBy`/`aggregate` or `$queryRaw` wit
 
 ## 7. Frontend (web only)
 
-Lives in the existing `frontend` app under route prefix `/console`, lazy-loaded so the tenant bundle does not grow. Reuse the design system (colors, `card`, `btn-primary`, `status-pill`, fields, tables) from `frontend/src/styles.css` and `tailwind.config.ts`. It must look like the same product: aubergine sidebar, cream background, orange primary buttons, the REMIT grid mark.
+Lives in the existing `frontend` app under route prefix `/console`, lazy-loaded so the tenant bundle does not grow. Reuse the design system (colors, `card`, `btn-primary`, `status-pill`, fields, tables) from `frontend/src/styles.css` and `tailwind.config.ts`. It must look like the same product: aubergine sidebar, cream background, orange primary buttons, the Paymeo grid mark.
 
 Distinct cues so staff never confuse it with the tenant app: sidebar header reads "Platform Console", a small pill shows the staff member's role, and a thin aubergine-deep top bar.
 
@@ -223,7 +223,7 @@ Manual/browser verification against a local database (use the local test Postgre
 ## 11. Delivery rules for the implementer
 
 - Work on the git branch `feat/platform-console`. Make small logical commits on that branch.
-- **Do not push, do not deploy, do not touch `main`, do not run migrations against any database except the local test Postgres** (`127.0.0.1:55434`, db `remit_test`). The production Render service deploys `main` automatically and runs `prisma migrate deploy` on every deploy.
+- **Do not push, do not deploy, do not touch `main`, do not run migrations against any database except the local test Postgres** (`127.0.0.1:55434`, db `paymeo_test`). The production Render service deploys `main` automatically and runs `prisma migrate deploy` on every deploy.
 - Do not change production configuration, DNS, or any `.env` outside the repo templates.
 - Do not add third-party dependencies unless clearly necessary; if you do, list them in the final summary with the reason.
 - Do not weaken or delete any existing test. Existing tenant API responses stay byte-compatible except `company.isActive` added to the user payload.
@@ -238,6 +238,6 @@ Manual/browser verification against a local database (use the local test Postgre
 - [ ] Console cannot mutate money, payroll, employees or company profiles (verified by test).
 - [ ] Suspension blocks and unblocks exactly the actions in §5.5.
 - [ ] Every console mutation and company view is in the platform audit log.
-- [ ] All 10 screens in §7 work and match the REMIT brand.
+- [ ] All 10 screens in §7 work and match the Paymeo brand.
 - [ ] Backend build and tests, frontend build, mobile typecheck and lint all pass.
 - [ ] Docs in §10 updated; screenshots captured.

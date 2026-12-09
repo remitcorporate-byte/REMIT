@@ -1,14 +1,14 @@
 # Temporary GCP demo deployment
 
-This REMIT deployment is hosted in the existing `quedium-eap-staging` project
-and is isolated under the `remit-demo-*` resource prefix.
+This Paymeo deployment is hosted in the existing `quedium-eap-staging` project
+and is isolated under the `paymeo-demo-*` resource prefix.
 
 ## Live services
 
-- Web: `https://remit-demo-web-885118931429.us-central1.run.app`
-- Web alternate Cloud Run URL: `https://remit-demo-web-lan6d2dq6a-uc.a.run.app`
-- API: `https://remit-demo-api-885118931429.us-central1.run.app`
-- API readiness: `https://remit-demo-api-885118931429.us-central1.run.app/api/v1/ready`
+- Web: `https://paymeo-demo-web-885118931429.us-central1.run.app`
+- Web alternate Cloud Run URL: `https://paymeo-demo-web-lan6d2dq6a-uc.a.run.app`
+- API: `https://paymeo-demo-api-885118931429.us-central1.run.app`
+- API readiness: `https://paymeo-demo-api-885118931429.us-central1.run.app/api/v1/ready`
 
 The API `FRONTEND_URL` CORS setting must contain both web origins as a comma-separated value because Cloud Run serves the same frontend from both hostnames.
 
@@ -20,16 +20,16 @@ worker topology.
 
 ## GCP resources
 
-- Cloud Run service: `remit-demo-api`
-- Cloud Run service: `remit-demo-web`
-- Artifact Registry repository: `remit-demo`
-- Runtime service account: `remit-demo-run`
-- Web service account: `remit-demo-web`
+- Cloud Run service: `paymeo-demo-api`
+- Cloud Run service: `paymeo-demo-web`
+- Artifact Registry repository: `paymeo-demo`
+- Runtime service account: `paymeo-demo-run`
+- Web service account: `paymeo-demo-web`
 - Secret Manager secrets:
-  - `remit-demo-database-url`
-  - `remit-demo-jwt-secret`
-  - `remit-demo-paystack-secret`
-  - `remit-demo-paystack-public`
+  - `paymeo-demo-database-url`
+  - `paymeo-demo-jwt-secret`
+  - `paymeo-demo-paystack-secret`
+  - `paymeo-demo-paystack-public`
 
 Cloud Build uses the project compute identity
 `885118931429-compute@developer.gserviceaccount.com`, which was explicitly
@@ -46,15 +46,15 @@ application continues to use the transaction pooler URL on port `6543`.
 Run these commands only when the demo is finished:
 
 ```powershell
-gcloud.cmd run services delete remit-demo-api --project=quedium-eap-staging --region=us-central1 --quiet
-gcloud.cmd run services delete remit-demo-web --project=quedium-eap-staging --region=us-central1 --quiet
-gcloud.cmd artifacts repositories delete remit-demo --project=quedium-eap-staging --location=us-central1 --quiet
-gcloud.cmd secrets delete remit-demo-database-url --project=quedium-eap-staging --quiet
-gcloud.cmd secrets delete remit-demo-jwt-secret --project=quedium-eap-staging --quiet
-gcloud.cmd secrets delete remit-demo-paystack-secret --project=quedium-eap-staging --quiet
-gcloud.cmd secrets delete remit-demo-paystack-public --project=quedium-eap-staging --quiet
-gcloud.cmd iam service-accounts delete remit-demo-run@quedium-eap-staging.iam.gserviceaccount.com --project=quedium-eap-staging --quiet
-gcloud.cmd iam service-accounts delete remit-demo-web@quedium-eap-staging.iam.gserviceaccount.com --project=quedium-eap-staging --quiet
+gcloud.cmd run services delete paymeo-demo-api --project=quedium-eap-staging --region=us-central1 --quiet
+gcloud.cmd run services delete paymeo-demo-web --project=quedium-eap-staging --region=us-central1 --quiet
+gcloud.cmd artifacts repositories delete paymeo-demo --project=quedium-eap-staging --location=us-central1 --quiet
+gcloud.cmd secrets delete paymeo-demo-database-url --project=quedium-eap-staging --quiet
+gcloud.cmd secrets delete paymeo-demo-jwt-secret --project=quedium-eap-staging --quiet
+gcloud.cmd secrets delete paymeo-demo-paystack-secret --project=quedium-eap-staging --quiet
+gcloud.cmd secrets delete paymeo-demo-paystack-public --project=quedium-eap-staging --quiet
+gcloud.cmd iam service-accounts delete paymeo-demo-run@quedium-eap-staging.iam.gserviceaccount.com --project=quedium-eap-staging --quiet
+gcloud.cmd iam service-accounts delete paymeo-demo-web@quedium-eap-staging.iam.gserviceaccount.com --project=quedium-eap-staging --quiet
 ```
 
 After confirming the existing Quedium build pipeline does not use the compute

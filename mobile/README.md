@@ -1,12 +1,12 @@
-# REMIT Mobile
+# Paymeo Mobile
 
-The React Native client for REMIT, built with Expo SDK 54 and Expo Router.
+The React Native client for Paymeo, built with Expo SDK 54 and Expo Router.
 
 ## Requirements
 
 - Bun
 - Expo Go on an Android or iOS device
-- A running REMIT backend
+- A running Paymeo backend
 
 ## Configure the API
 
@@ -29,7 +29,7 @@ allow the backend port.
 ## Run with Expo Go
 
 ```powershell
-cd C:\dev\remit\REMIT\mobile
+cd mobile
 bun install
 bun start
 ```

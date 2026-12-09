@@ -60,7 +60,7 @@ export const inviteTeamMember = async (req: Request, res: Response, next: NextFu
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
     if (existing) throw new AppError('A user with this email already exists', 400);
 
-    const temporaryPassword = body.password || `Remit-${Math.random().toString(36).slice(2, 10)}!`;
+    const temporaryPassword = body.password || `Paymeo-${Math.random().toString(36).slice(2, 10)}!`;
     const password = await bcrypt.hash(temporaryPassword, 12);
 
     const user = await prisma.user.create({

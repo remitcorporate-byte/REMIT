@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { api, NOTIFICATIONS_KEY } from '@/src/api/client';
-import { colors } from '@/src/constants/theme';
+import { useColors } from '@/src/theme/theme-provider';
 
 export function NotificationBell() {
   const router = useRouter();
+  const colors = useColors();
   const unread = useQuery({
     queryKey: [...NOTIFICATIONS_KEY, 'summary'],
     queryFn: () => api.notifications(1),
@@ -25,8 +26,8 @@ export function NotificationBell() {
       style={styles.button}>
       <MaterialIcons color={colors.ink} name="notifications-none" size={24} />
       {count > 0 ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text>
+        <View style={[styles.badge, { backgroundColor: '#DC2626', borderColor: colors.background }]}>
+          <Text style={[styles.badgeText, { color: colors.onDark }]}>{count > 99 ? '99+' : count}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -37,8 +38,6 @@ const styles = StyleSheet.create({
   button: { marginRight: 16, padding: 2 },
   badge: {
     alignItems: 'center',
-    backgroundColor: colors.danger,
-    borderColor: colors.background,
     borderRadius: 9,
     borderWidth: 2,
     height: 18,
@@ -49,5 +48,5 @@ const styles = StyleSheet.create({
     right: -4,
     top: -4,
   },
-  badgeText: { color: colors.surface, fontSize: 10, fontWeight: '900' },
+  badgeText: { fontSize: 10, fontWeight: '900' },
 });

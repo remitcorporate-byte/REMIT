@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: remit-api
+    name: paymeo-api
     runtime: node
     plan: free
     region: frankfurt
@@ -42,7 +42,7 @@ services:
         value: "true"
 
   - type: web
-    name: remit-web
+    name: paymeo-web
     runtime: static
     rootDir: frontend
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build

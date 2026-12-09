@@ -1,15 +1,18 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/src/auth/auth-provider';
 import { BrandLockup } from '@/src/components/brand-mark';
 import { Button, ErrorMessage, Field, Screen } from '@/src/components/ui';
-import { colors } from '@/src/constants/theme';
+import type { ThemeColors } from '@/src/constants/theme';
+import { useColors } from '@/src/theme/theme-provider';
 
 export default function RegisterScreen() {
   const { register } = useAuth();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -43,7 +46,7 @@ export default function RegisterScreen() {
           <View style={styles.header}>
             <Text style={styles.eyebrow}>Start paying smarter</Text>
             <BrandLockup size={24} />
-            <Text style={styles.title}>Create your REMIT account.</Text>
+            <Text style={styles.title}>Create your Paymeo account.</Text>
             <Text style={styles.subtitle}>Set up your company workspace. You will become the account owner.</Text>
           </View>
           <View style={styles.row}>
@@ -77,15 +80,17 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { backgroundColor: colors.ivory, flex: 1 },
-  header: { gap: 8, marginBottom: 12, marginTop: 16 },
-  eyebrow: { color: colors.primary, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
-  title: { color: colors.aubergine, fontSize: 34, fontWeight: '800', letterSpacing: -1.2 },
-  subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  row: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
-  hint: { color: colors.muted, fontSize: 12, marginTop: -10 },
-  footer: { color: colors.muted, fontSize: 14, textAlign: 'center' },
-  link: { color: colors.primary, fontWeight: '800' },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    safe: { backgroundColor: colors.ivory, flex: 1 },
+    header: { gap: 8, marginBottom: 12, marginTop: 16 },
+    eyebrow: { color: colors.primary, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
+    title: { color: colors.navy, fontSize: 34, fontWeight: '800', letterSpacing: -1.2 },
+    subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+    row: { flexDirection: 'row', gap: 12 },
+    half: { flex: 1 },
+    hint: { color: colors.muted, fontSize: 12, marginTop: -10 },
+    footer: { color: colors.muted, fontSize: 14, textAlign: 'center' },
+    link: { color: colors.primary, fontWeight: '800' },
+  });
+}

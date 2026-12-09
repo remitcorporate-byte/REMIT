@@ -6,7 +6,7 @@ import { useAuth } from '@/src/auth/auth-provider';
 export default function IndexScreen() {
   const { user, isLoading } = useAuth();
 
-  if (isLoading) return <LoadingScreen label="Loading REMIT..." />;
+  if (isLoading) return <LoadingScreen label="Loading Paymeo..." />;
 
   return <Redirect href={user ? '/(app)' : '/(auth)/login'} />;
 }

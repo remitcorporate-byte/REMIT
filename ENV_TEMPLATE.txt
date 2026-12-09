@@ -49,7 +49,7 @@ USE_PAYSTACK_MOCK=false
 # ======================
 # Get from: https://app.sendgrid.com/settings/api_keys
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-EMAIL_FROM=REMIT <no-reply@localhost>
+EMAIL_FROM=Paymeo <no-reply@localhost>
 
 # Alternative: Use Gmail SMTP (for development)
 # EMAIL_SERVICE=gmail

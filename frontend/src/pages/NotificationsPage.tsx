@@ -17,7 +17,7 @@ export function NotificationsPage() {
       </div>
       <Card title="Alerts" subtitle="Operational events from payroll, deposits, and employees">
         {rows.map((item) => (
-          <div className={item.isRead ? 'flex gap-3 border-b border-slate-100 py-4 last:border-b-0' : 'flex gap-3 border-b border-slate-100 py-4 text-remit-600 last:border-b-0'} key={item.id}>
+          <div className={item.isRead ? 'flex gap-3 border-b border-slate-100 py-4 last:border-b-0' : 'flex gap-3 border-b border-slate-100 py-4 text-paymeo-600 last:border-b-0'} key={item.id}>
             <Bell size={18} />
             <div>
               <strong>{item.title}</strong>

@@ -1,6 +1,6 @@
-# REMIT
+# Paymeo
 
-REMIT is a Nigerian payroll platform that funds company wallets and pays employees through Paystack.
+Paymeo is a Nigerian payroll platform that funds company wallets and pays employees through Paystack.
 
 Internal staff use the [Platform Console](docs/PLATFORM_CONSOLE.md) at `/console`. Bootstrap its first Super Admin with `cd backend && pnpm platform:create-admin`.
 
@@ -49,7 +49,7 @@ Postgres, start Postgres on any local port and point both Prisma URLs at it:
 
 ```bash
 cd backend
-export DATABASE_URL='postgresql://postgres:password@127.0.0.1:55434/remit_test?schema=public'
+export DATABASE_URL='postgresql://postgres:password@127.0.0.1:55434/paymeo_test?schema=public'
 export DIRECT_URL="$DATABASE_URL"
 pnpm prisma migrate deploy && pnpm prisma generate && pnpm build
 NODE_ENV=test PORT=5055 DATABASE_URL="$DATABASE_URL" DIRECT_URL="$DATABASE_URL" \

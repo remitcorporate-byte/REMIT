@@ -1,4 +1,4 @@
-import { PropsWithChildren, ReactNode } from 'react';
+import { PropsWithChildren, ReactNode, useMemo } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,26 +12,33 @@ import {
   ViewStyle,
 } from 'react-native';
 
-import { colors, radius, shadow } from '@/src/constants/theme';
+import { radius, shadow, type ThemeColors } from '@/src/constants/theme';
 import { labelFor } from '@/src/lib/labels';
+import { useColors } from '@/src/theme/theme-provider';
 
 export function Screen({ children, refreshControl }: PropsWithChildren<{ refreshControl?: ReactNode }>) {
+  const colors = useColors();
   return (
     <ScrollView
-      contentContainerStyle={styles.screen}
+      contentContainerStyle={baseStyles.screen}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      refreshControl={refreshControl as never}>
+      refreshControl={refreshControl as never}
+      style={{ backgroundColor: colors.background }}>
       {children}
     </ScrollView>
   );
 }
 
 export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
 export function PageHeading({ eyebrow, title, description, hideTitle }: { eyebrow?: string; title: string; description?: string; hideTitle?: boolean }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.heading}>
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
@@ -42,6 +49,8 @@ export function PageHeading({ eyebrow, title, description, hideTitle }: { eyebro
 }
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -67,6 +76,8 @@ export function Button({
   disabled?: boolean;
   variant?: 'primary' | 'secondary' | 'danger';
 }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Pressable
       disabled={disabled || loading}
@@ -78,7 +89,7 @@ export function Button({
         (pressed || disabled || loading) && styles.buttonPressed,
       ]}>
       {loading ? (
-        <ActivityIndicator color={variant === 'secondary' ? colors.aubergine : colors.surface} />
+        <ActivityIndicator color={variant === 'secondary' ? colors.navy : colors.onDark} />
       ) : (
         <Text style={[styles.buttonText, variant === 'secondary' && styles.buttonSecondaryText]}>{title}</Text>
       )}
@@ -87,11 +98,15 @@ export function Button({
 }
 
 export function ErrorMessage({ message }: { message?: string | null }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   if (!message) return null;
   return <Text style={styles.error}>{message}</Text>;
 }
 
 export function EmptyState({ title, description }: { title: string; description: string }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Card style={styles.empty}>
       <Text style={styles.emptyTitle}>{title}</Text>
@@ -101,6 +116,8 @@ export function EmptyState({ title, description }: { title: string; description:
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'success' | 'warning' | 'danger' }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View
       style={[
@@ -122,67 +139,72 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: { gap: 18, padding: 20, paddingBottom: 44 },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-    padding: 18,
-    ...shadow,
-  },
-  heading: { gap: 7, marginBottom: 2 },
-  eyebrow: { color: colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  title: { color: colors.aubergine, fontSize: 28, fontWeight: '800', letterSpacing: -0.9 },
-  description: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  field: { gap: 7 },
-  label: { color: colors.label, fontSize: 14, fontWeight: '700' },
-  input: {
-    backgroundColor: colors.surfaceWarm,
-    borderColor: colors.lineStrong,
-    borderRadius: radius.small,
-    borderWidth: 1,
-    color: colors.ink,
-    fontSize: 16,
-    minHeight: 48,
-    paddingHorizontal: 14,
-  },
-  multiline: { minHeight: 92, paddingTop: 14, textAlignVertical: 'top' },
-  button: {
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: radius.small,
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 18,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  buttonSecondary: { backgroundColor: colors.surface, borderColor: colors.lineStrong, borderWidth: 1, elevation: 0, shadowOpacity: 0 },
-  buttonDanger: { backgroundColor: colors.danger },
-  buttonPressed: { opacity: 0.65 },
-  buttonText: { color: colors.surface, fontSize: 15, fontWeight: '800' },
-  buttonSecondaryText: { color: '#40363E', fontWeight: '700' },
-  error: {
-    backgroundColor: colors.dangerSoft,
-    borderRadius: radius.small,
-    color: colors.danger,
-    fontSize: 14,
-    lineHeight: 20,
-    padding: 12,
-  },
-  empty: { alignItems: 'center', gap: 7, paddingVertical: 28 },
-  emptyTitle: { color: colors.aubergine, fontSize: 17, fontWeight: '800' },
-  badge: { alignSelf: 'flex-start', backgroundColor: colors.lineSoft, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeSuccess: { backgroundColor: colors.successSoft, borderColor: colors.successLine, borderWidth: 1 },
-  badgeWarning: { backgroundColor: colors.warningSoft, borderColor: colors.warningLine, borderWidth: 1 },
-  badgeDanger: { backgroundColor: colors.dangerSoft },
-  badgeText: { color: '#5D545B', fontSize: 11, fontWeight: '800', textTransform: 'capitalize' },
-  badgeTextSuccess: { color: colors.success },
-  badgeTextWarning: { color: colors.warning },
-  badgeTextDanger: { color: colors.danger },
 });
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.surface,
+      borderColor: colors.line,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      padding: 18,
+      ...shadow,
+    },
+    heading: { gap: 7, marginBottom: 2 },
+    eyebrow: { color: colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+    title: { color: colors.navy, fontSize: 28, fontWeight: '800', letterSpacing: -0.9 },
+    description: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+    field: { gap: 7 },
+    label: { color: colors.label, fontSize: 14, fontWeight: '700' },
+    input: {
+      backgroundColor: colors.surfaceWarm,
+      borderColor: colors.lineStrong,
+      borderRadius: radius.small,
+      borderWidth: 1,
+      color: colors.ink,
+      fontSize: 16,
+      minHeight: 48,
+      paddingHorizontal: 14,
+    },
+    multiline: { minHeight: 92, paddingTop: 14, textAlignVertical: 'top' },
+    button: {
+      alignItems: 'center',
+      backgroundColor: colors.primary,
+      borderRadius: radius.small,
+      justifyContent: 'center',
+      minHeight: 48,
+      paddingHorizontal: 18,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.16,
+      shadowRadius: 12,
+      elevation: 2,
+    },
+    buttonSecondary: { backgroundColor: colors.surface, borderColor: colors.lineStrong, borderWidth: 1, elevation: 0, shadowOpacity: 0 },
+    buttonDanger: { backgroundColor: '#DC2626' },
+    buttonPressed: { opacity: 0.65 },
+    buttonText: { color: colors.onDark, fontSize: 15, fontWeight: '800' },
+    buttonSecondaryText: { color: colors.label, fontWeight: '700' },
+    error: {
+      backgroundColor: colors.dangerSoft,
+      borderRadius: radius.small,
+      color: colors.danger,
+      fontSize: 14,
+      lineHeight: 20,
+      padding: 12,
+    },
+    empty: { alignItems: 'center', gap: 7, paddingVertical: 28 },
+    emptyTitle: { color: colors.navy, fontSize: 17, fontWeight: '800' },
+    badge: { alignSelf: 'flex-start', backgroundColor: colors.lineSoft, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
+    badgeSuccess: { backgroundColor: colors.successSoft, borderColor: colors.successLine, borderWidth: 1 },
+    badgeWarning: { backgroundColor: colors.warningSoft, borderColor: colors.warningLine, borderWidth: 1 },
+    badgeDanger: { backgroundColor: colors.dangerSoft },
+    badgeText: { color: colors.muted, fontSize: 11, fontWeight: '800', textTransform: 'capitalize' },
+    badgeTextSuccess: { color: colors.success },
+    badgeTextWarning: { color: colors.warning },
+    badgeTextDanger: { color: colors.danger },
+  });
+}

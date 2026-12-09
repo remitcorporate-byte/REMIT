@@ -26,7 +26,7 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:500
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<boolean> | null = null;
-const REFRESH_KEY = 'remit.mobile.refresh-token';
+const REFRESH_KEY = 'paymeo.mobile.refresh-token';
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -43,7 +43,7 @@ async function refreshSession() {
       if (!refreshToken) return false;
       let response: Response;
       try {
-        response = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client': 'mobile', 'X-Device-Name': Platform.OS === 'web' ? 'REMIT mobile web' : Platform.OS === 'ios' ? 'REMIT app on iPhone' : 'REMIT app on Android' }, body: JSON.stringify({ refreshToken }) });
+        response = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client': 'mobile', 'X-Device-Name': Platform.OS === 'web' ? 'Paymeo mobile web' : Platform.OS === 'ios' ? 'Paymeo app on iPhone' : 'Paymeo app on Android' }, body: JSON.stringify({ refreshToken }) });
       } catch {
         // Offline or API unreachable: keep the stored refresh token so the user
         // isn't signed out just for opening the app without signal.
@@ -67,7 +67,7 @@ async function refreshSession() {
 async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('X-Client', 'mobile');
-  headers.set('X-Device-Name', Platform.OS === 'web' ? 'REMIT mobile web' : Platform.OS === 'ios' ? 'REMIT app on iPhone' : 'REMIT app on Android');
+  headers.set('X-Device-Name', Platform.OS === 'web' ? 'Paymeo mobile web' : Platform.OS === 'ios' ? 'Paymeo app on iPhone' : 'Paymeo app on Android');
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
 
@@ -75,7 +75,7 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
   try {
     response = await fetch(`${API_URL}${path}`, { ...init, headers });
   } catch {
-    throw new Error(`Cannot reach the REMIT API at ${API_URL}. Check EXPO_PUBLIC_API_URL and your connection.`);
+    throw new Error(`Cannot reach the Paymeo API at ${API_URL}. Check EXPO_PUBLIC_API_URL and your connection.`);
   }
 
   const text = await response.text();
@@ -84,7 +84,7 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
     try {
       payload = JSON.parse(text);
     } catch {
-      throw new Error(`The REMIT API returned an invalid response (${response.status}).`);
+      throw new Error(`The Paymeo API returned an invalid response (${response.status}).`);
     }
   }
 

@@ -103,7 +103,7 @@ async function main() {
       source: 'balance',
       amount: 5000, // 50 NGN in kobo
       recipient: recipientCode,
-      reason: 'REMIT diagnostic test',
+      reason: 'Paymeo diagnostic test',
       reference: transferRef,
     });
     return data;

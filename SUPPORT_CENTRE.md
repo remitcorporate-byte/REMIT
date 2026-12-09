@@ -1,4 +1,4 @@
-# REMIT Support Centre
+# Paymeo Support Centre
 
 ## Current product boundary
 
@@ -7,7 +7,7 @@ VIEWER users can create, read, and reply to tickets for their own company.
 OWNER and ADMIN users can close tickets. EMPLOYEE accounts receive no support
 permissions because the employee portal remains outside the current product.
 
-REMIT platform support staff are deliberately not represented by a company
+Paymeo platform support staff are deliberately not represented by a company
 ADMIN role. The [Platform Console](docs/PLATFORM_CONSOLE.md) now provides a separate staff identity, cross-company queue, assignment, status changes, public replies, and internal notes.
 
 ## Data model

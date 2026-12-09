@@ -82,7 +82,7 @@ function TenantApp() {
         logout()
         setView('dashboard')
       }}>
-        {user.company?.isActive === false ? <div role="alert" className="card" style={{ borderColor: '#c42b2b', color: '#8a1f1f', marginBottom: 16 }}>Your company account is suspended. Contact REMIT support.</div> : null}
+        {user.company?.isActive === false ? <div role="alert" className="card" style={{ borderColor: '#c42b2b', color: '#8a1f1f', marginBottom: 16 }}>Your company account is suspended. Contact Paymeo support.</div> : null}
         <CurrentPage />
       </AppShell>
     </Suspense>

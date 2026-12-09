@@ -1,1 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="orange" x2="100%" y2="100%"><stop stop-color="#FF7A4D"/><stop offset=".5" stop-color="#E85D2A"/><stop offset="1" stop-color="#C94719"/></linearGradient><linearGradient id="fold" x2="100%" y2="100%"><stop stop-color="#2B132B"/><stop offset="1" stop-color="#1F0B20"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#1F0B20"/><g transform="translate(26 45) scale(.9)"><path fill="url(#orange)" fill-rule="evenodd" d="M142 52 Q146 32 169 32 H317 C444 32 459 223 334 256 L236 278 Q220 354 98 402 Q135 325 136 263 Z M263 102 Q250 96 247 111 L231 202 Q229 217 244 211 L335 164 Q350 156 337 147 Z"/><path fill="url(#fold)" d="M136 263 Q187 278 236 278 Q218 315 185 336 Q187 284 136 263Z"/><path d="M168 55 H310" fill="none" stroke="#FF5A27" stroke-width="7" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="p-blue" x1="150" y1="138" x2="418" y2="338" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#058BF4"/>
+      <stop offset="45%" stop-color="#0458E0"/>
+      <stop offset="100%" stop-color="#0A2B8F"/>
+    </linearGradient>
+    <linearGradient id="p-stem" x1="150" y1="305" x2="320" y2="335" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00AEF7"/>
+      <stop offset="55%" stop-color="#0461E5"/>
+      <stop offset="100%" stop-color="#0A2E94"/>
+    </linearGradient>
+    <linearGradient id="tail-mint" x1="230" y1="326" x2="152" y2="398" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B6B5C"/>
+      <stop offset="48%" stop-color="#0DC284"/>
+      <stop offset="100%" stop-color="#17EE9F"/>
+    </linearGradient>
+    <linearGradient id="bar-mint" x1="94" y1="250" x2="224" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#16EB9E"/>
+      <stop offset="100%" stop-color="#08A677"/>
+    </linearGradient>
+    <linearGradient id="chip-blue" x1="298" y1="194" x2="338" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A84FF"/>
+      <stop offset="100%" stop-color="#0847C5"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0F2854"/>
+  <g transform="translate(-32 -42) scale(1.13)">
+    <path d="M150 384 C150 342 195 326 244 328 L230 370 C226 382 216 391 204 396 L172 406 C158 410 148 399 150 384 Z" fill="url(#tail-mint)"/>
+    <path d="M182 196 L190 162 C194 146 208 136 226 136 H324 C388 136 424 180 417 240 C410 295 365 328 308 328 H244 C196 328 164 344 150 382 L162 324 C168 300 186 288 210 288 H314 C328 288 338 279 341 265 L355 201 C358 186 348 175 332 177 Z" fill="url(#p-blue)"/>
+    <path d="M210 288 H274 L244 328 C196 328 164 344 150 382 L162 324 C168 300 186 288 210 288 Z" fill="url(#p-stem)" opacity="0.72"/>
+    <rect x="299" y="194" width="37" height="23" rx="5.5" transform="rotate(-7 317 205)" fill="url(#chip-blue)"/>
+    <g stroke="#2980FF" stroke-width="5.5" stroke-linecap="round" fill="none">
+      <path d="M294 244 A14 14 0 0 1 293 260"/>
+      <path d="M306 237 A25 25 0 0 1 304 267"/>
+      <path d="M318 230 A36 36 0 0 1 315 274"/>
+    </g>
+    <g transform="rotate(-1.5 160 250)" fill="url(#bar-mint)">
+      <rect x="124" y="205" width="98" height="22" rx="11"/>
+      <rect x="94" y="241" width="104" height="22" rx="11"/>
+      <rect x="114" y="277" width="50" height="20" rx="10"/>
+    </g>
+  </g>
+</svg>

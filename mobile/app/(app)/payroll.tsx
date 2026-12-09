@@ -1,12 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api, formatDate, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { Badge, Card, EmptyState, ErrorMessage, PageHeading, Screen } from '@/src/components/ui';
-import { colors } from '@/src/constants/theme';
+import type { ThemeColors } from '@/src/constants/theme';
+import { useColors } from '@/src/theme/theme-provider';
 import type { PayrollStatus } from '@/src/types/api';
 
 function tone(status: PayrollStatus) {
@@ -18,6 +20,8 @@ function tone(status: PayrollStatus) {
 
 export default function PayrollScreen() {
   const { can } = useAuth();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const payrolls = useQuery({
     queryKey: ['payrolls'],
     queryFn: api.payrolls,
@@ -42,7 +46,7 @@ export default function PayrollScreen() {
         <PageHeading description="Prepare, approve and monitor every pay run." title="Payroll" hideTitle />
         {can('payroll.create') ? (
           <Pressable accessibilityLabel="New payroll" accessibilityRole="button" onPress={() => router.push('/payroll/new')} style={styles.add}>
-            <MaterialIcons color={colors.surface} name="add" size={24} />
+            <MaterialIcons color={colors.onDark} name="add" size={24} />
             <Text style={styles.addText}>New payroll</Text>
           </Pressable>
         ) : null}
@@ -68,12 +72,14 @@ export default function PayrollScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  add: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: 14, flexDirection: 'row', gap: 6, minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
-  addText: { color: colors.surface, fontSize: 13, fontWeight: '800' },
-  payroll: { gap: 9 },
-  topline: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  amount: { color: colors.ink, fontSize: 25, fontWeight: '900', letterSpacing: -0.5 },
-  meta: { color: colors.muted, fontSize: 13 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    add: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: 14, flexDirection: 'row', gap: 6, minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
+    addText: { color: colors.onDark, fontSize: 13, fontWeight: '800' },
+    payroll: { gap: 9 },
+    topline: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    amount: { color: colors.ink, fontSize: 25, fontWeight: '900', letterSpacing: -0.5 },
+    meta: { color: colors.muted, fontSize: 13 },
+  });
+}

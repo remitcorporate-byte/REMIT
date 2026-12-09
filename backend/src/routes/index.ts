@@ -19,7 +19,7 @@ const router = Router();
 router.get('/health', (_req: Request, res: Response) => {
   res.json({
     success: true,
-    message: 'REMIT API is running',
+    message: 'Paymeo API is running',
     timestamp: new Date().toISOString(),
   });
 });

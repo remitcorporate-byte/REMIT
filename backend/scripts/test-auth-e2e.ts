@@ -32,7 +32,7 @@ function json(method: string, body: any, token?: string, extra: Record<string, s
 function data(reply: Reply): any { return reply.body?.data; }
 function cookieFrom(reply: Reply): string {
   const raw = reply.headers.get('set-cookie') || '';
-  const match = raw.match(/remit_rt=([^;]+)/);
+  const match = raw.match(/paymeo_rt=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : '';
 }
 async function waitForLog(pattern: RegExp, timeoutMs = 5000): Promise<string> {
@@ -127,7 +127,7 @@ async function main() {
   const forgotExisting = await request('/auth/password/forgot', json('POST', { email: ownerEmail }));
   const forgotMissing = await request('/auth/password/forgot', json('POST', { email: `missing_${now}@example.com` }));
   assert(forgotExisting.status === 200 && forgotMissing.status === 200 && JSON.stringify(forgotExisting.body) === JSON.stringify(forgotMissing.body), 'h forgot response', 'existing and missing responses differ');
-  const resetToken = await waitForLog(new RegExp(`to=${ownerEmail} subject=Reset your REMIT password[\\s\\S]*?token=([^\\s]+)`));
+  const resetToken = await waitForLog(new RegExp(`to=${ownerEmail} subject=Reset your Paymeo password[\\s\\S]*?token=([^\\s]+)`));
   const reset = await expectStatus(request('/auth/password/reset', json('POST', { token: resetToken, password: changedPassword })), 200, 'h reset');
   assert(reset.body?.success, 'h reset', JSON.stringify(reset.body));
   assert((await request('/auth/me', { headers: { authorization: `Bearer ${resetSeed.access}` } })).status === 401, 'h reset revokes sessions', 'pre-reset access remained valid');

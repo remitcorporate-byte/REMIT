@@ -13,9 +13,9 @@ import { generateRefreshToken, hashToken, platformAbsoluteMs, platformIdleMs, pl
 import { auditData, platformAudit } from '../../services/platformAudit.service';
 
 const invalid = () => new AppError('Invalid credentials', 401);
-const dummyHash = bcrypt.hashSync('remit-platform-timing', 12);
+const dummyHash = bcrypt.hashSync('paymeo-platform-timing', 12);
 const safe = (u: { id: string; email: string; firstName: string; lastName: string; role: any }) => ({ id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, permissions: getPermissions(u.role) });
-export const platformRefreshCookie = (token: string, maxAge = platformAbsoluteMs / 1000, production = config.env === 'production', crossSite = config.auth.cookieCrossSite) => `remit_platform_rt=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/api/v1/platform; HttpOnly; SameSite=${crossSite ? 'None' : 'Lax'}${production || crossSite ? '; Secure' : ''}`;
+export const platformRefreshCookie = (token: string, maxAge = platformAbsoluteMs / 1000, production = config.env === 'production', crossSite = config.auth.cookieCrossSite) => `paymeo_platform_rt=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/api/v1/platform; HttpOnly; SameSite=${crossSite ? 'None' : 'Lax'}${production || crossSite ? '; Secure' : ''}`;
 const cookie = (res: Response, token: string, maxAge = platformAbsoluteMs / 1000) => res.setHeader('Set-Cookie', platformRefreshCookie(token, maxAge));
 const handle = (next: NextFunction, e: unknown) => next(e instanceof z.ZodError ? new AppError(e.errors.map(x => x.message).join(', '), 400) : e);
 
@@ -28,7 +28,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     if (!user || !valid || !user.isActive) { await platformAudit(req, 'STAFF_LOGIN_FAILED', 'PlatformUser', user?.id, null, { email }); throw invalid(); }
     const code = crypto.randomInt(0, 1000000).toString().padStart(6, '0');
     const challenge = await prisma.platformOneTimeCode.create({ data: { userId: user.id, purpose: 'LOGIN', codeHash: hashToken(code), expiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
-    await sendEmail({ to: user.email, subject: 'Your REMIT Platform Console sign-in code', text: `Your sign-in code is ${code}. It expires in 10 minutes.` });
+    await sendEmail({ to: user.email, subject: 'Your Paymeo Platform Console sign-in code', text: `Your sign-in code is ${code}. It expires in 10 minutes.` });
     res.json({ success: true, data: { challengeId: challenge.id } });
   } catch (e) { handle(next, e); }
 }
@@ -53,7 +53,7 @@ export async function verify(req: Request, res: Response, next: NextFunction) {
 }
 export async function refresh(req: Request, res: Response, next: NextFunction) {
   try {
-    const raw = parseCookieHeader(req.headers.cookie).remit_platform_rt;
+    const raw = parseCookieHeader(req.headers.cookie).paymeo_platform_rt;
     if (!raw) throw invalid();
     const old = await prisma.platformSession.findUnique({ where: { refreshTokenHash: hashToken(raw) }, include: { user: true } });
     if (!old || old.revokedAt || !old.user.isActive || old.expiresAt <= new Date() || Date.now() - old.lastUsedAt.getTime() > platformIdleMs) throw invalid();

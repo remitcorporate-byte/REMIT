@@ -6,6 +6,7 @@ import type { NavigationItem, View } from '../navigation/appNavigation'
 import type { User } from '../types'
 import './operations.css'
 import { labelFor } from '../labels'
+import { ThemeToggle } from '../theme/ThemeContext'
 
 export function AppShell({ navigation, view, onViewChange, onLogout, children }: {
   navigation: NavigationItem[]
@@ -24,7 +25,7 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
       <aside className={clsx('operations-sidebar', open ? 'is-open' : '')}>
         <div className="operations-brand">
           <img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
-          <strong>REMIT</strong>
+          <strong>PAYMEO</strong>
           <button onClick={() => setOpen(false)} aria-label="Close menu"><X size={19} /></button>
         </div>
 
@@ -40,10 +41,13 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
           })}
         </nav>
 
-        <div className="operations-user">
+        <div className="operations-user" style={{ marginTop: 'auto' }}>
           <span>{initials(user)}</span>
-          <div><strong>{user.firstName} {user.lastName}</strong><small>{user.companyName || user.company?.name || 'REMIT company'}</small><em>{labelFor(user.role)}</em></div>
+          <div><strong>{user.firstName} {user.lastName}</strong><small>{user.companyName || user.company?.name || 'Paymeo company'}</small><em>{labelFor(user.role)}</em></div>
           <button onClick={onLogout} aria-label="Log out"><LogOut size={18} /></button>
+        </div>
+        <div style={{ paddingTop: '0.75rem' }}>
+          <ThemeToggle variant="sidebar" />
         </div>
       </aside>
 
@@ -52,8 +56,11 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
       <main className="operations-main">
         <header className="operations-mobile-header">
           <button onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={21} /></button>
-          <div className="operations-mobile-wordmark"><i /> REMIT</div>
-          <span>{initials(user)}</span>
+          <div className="operations-mobile-wordmark"><img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 22, height: 22, objectFit: 'contain' }} /> PAYMEO</div>
+          <div className="operations-mobile-actions">
+            <ThemeToggle />
+            <span>{initials(user)}</span>
+          </div>
         </header>
         <div className="operations-page-heading">
           <div><p>{current.label}</p><h1>{current.headline}</h1></div>

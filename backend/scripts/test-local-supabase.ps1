@@ -1,5 +1,5 @@
 param(
-    [string]$DatabaseUrl = 'postgresql://postgres:postgres@127.0.0.1:54322/remit_test?schema=public',
+    [string]$DatabaseUrl = 'postgresql://postgres:postgres@127.0.0.1:54322/paymeo_test?schema=public',
     [int]$Port = 5000
 )
 
@@ -34,7 +34,7 @@ try {
     $env:AUTH_RATE_LIMIT_MAX = '200'
     $env:PAYROLL_QUEUE_MODE = 'in-process'
 
-    Write-Host 'Applying Prisma migrations to the local REMIT test database...'
+    Write-Host 'Applying Prisma migrations to the local Paymeo test database...'
     & corepack pnpm exec prisma migrate deploy
     if ($LASTEXITCODE -ne 0) {
         throw 'Prisma migrations failed.'

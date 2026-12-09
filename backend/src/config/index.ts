@@ -66,7 +66,7 @@ const config = {
 
   email: {
     resendApiKey: process.env.RESEND_API_KEY || '',
-    from: process.env.EMAIL_FROM || 'REMIT <no-reply@remit.local>',
+    from: process.env.EMAIL_FROM || 'Paymeo <no-reply@paymeo.app>',
   },
 
   paystack: {

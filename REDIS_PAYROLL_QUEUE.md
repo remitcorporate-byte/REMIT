@@ -1,6 +1,6 @@
 # Redis Payroll Queue
 
-REMIT uses BullMQ for durable production payroll delivery. The API process and
+Paymeo uses BullMQ for durable production payroll delivery. The API process and
 database scheduler enqueue jobs; a separate worker process executes them.
 Database claims remain the final duplicate-execution guard.
 
@@ -20,7 +20,7 @@ into chat, logs, tickets, or source code.
 Optional tuning:
 
 ```text
-PAYROLL_QUEUE_NAME=remit-payroll
+PAYROLL_QUEUE_NAME=paymeo-payroll
 PAYROLL_WORKER_CONCURRENCY=3
 PAYROLL_JOB_ATTEMPTS=5
 PAYROLL_JOB_BACKOFF_MS=5000
@@ -36,7 +36,7 @@ REDIS_CONNECT_TIMEOUT_MS=10000
 Build once:
 
 ```powershell
-cd C:\dev\remit\REMIT\backend
+cd C:\dev\remit\Paymeo\backend
 corepack pnpm build
 ```
 

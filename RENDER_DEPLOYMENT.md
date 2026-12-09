@@ -1,10 +1,10 @@
-# REMIT Render Deployment
+# Paymeo Render Deployment
 
 The repository contains a Render Blueprint at `render.yaml` for:
 
 - `remit-web`: React/Vite static site
-- `remit-api`: Express API
-- `remit-payroll-worker`: BullMQ payroll worker
+- `paymeo-api`: Express API
+- `paymeo-payroll-worker`: BullMQ payroll worker
 
 The API and worker use paid `starter` instances. A background worker cannot use
 Render's free instance type, and a payroll API should not spin down between
@@ -22,7 +22,7 @@ requests.
 
 Render prompts for values marked `sync: false`.
 
-### API (`remit-api`)
+### API (`paymeo-api`)
 
 - `FRONTEND_URL`: the final static-site origin, for example
   `https://paymeo.app` (no trailing slash)
@@ -35,7 +35,7 @@ Render prompts for values marked `sync: false`.
 
 `JWT_SECRET` is generated independently by Render.
 
-### Worker (`remit-payroll-worker`)
+### Worker (`paymeo-payroll-worker`)
 
 Set `DATABASE_URL`, `DIRECT_URL`, `PAYSTACK_SECRET_KEY`,
 `PAYSTACK_PUBLIC_KEY`, and `REDIS_URL` to the same values used by the API.
@@ -61,7 +61,7 @@ changing it.
 6. Configure Paystack's webhook URL:
    `https://api.paymeo.app/api/v1/webhooks/paystack`.
 7. Run a test-mode payroll and confirm the API queues it and
-   `remit-payroll-worker` completes it exactly once.
+   `paymeo-payroll-worker` completes it exactly once.
 
 Do not switch Paystack to live mode until the readiness endpoint, webhook
 signature validation, and a test-mode payroll all pass on Render.

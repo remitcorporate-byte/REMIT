@@ -9,9 +9,11 @@ import { Field } from '../components/ui/Field'
 import { Notice } from '../components/ui/Notice'
 import { PageState } from '../components/ui/PageState'
 import { useLoad } from '../hooks/useLoad'
+import { useTheme } from '../theme/ThemeContext'
 import type { Payroll } from '../types'
 
 export function PayrollPage() {
+  const { isDark } = useTheme()
   const [status, setStatus] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [date, setDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 16))
@@ -100,7 +102,7 @@ export function PayrollPage() {
               <Field label="Scheduled date" type="datetime-local" min={minimumDate} value={date} onChange={setDate} required />
               <Field label="Note" value={note} onChange={setNote} />
             </div>
-            <div className="my-4 flex justify-between rounded-lg bg-remit-50 p-3">
+            <div className="my-4 flex justify-between rounded-lg bg-paymeo-50 p-3">
               <span>{selected.length} employees</span>
               <strong>{formatNaira(total)}</strong>
             </div>
@@ -113,11 +115,11 @@ export function PayrollPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={statusBuckets(payrolls.data || [])}>
-                <CartesianGrid stroke="#e6dfda" strokeDasharray="3 4" vertical={false} />
-                <XAxis dataKey="status" tick={{ fill: '#766d73', fontSize: 10 }} axisLine={{ stroke: '#d8d0cc' }} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#766d73', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#e85d2a" radius={[5, 5, 0, 0]} />
+                <CartesianGrid stroke={isDark ? '#1d355e' : '#d5dfeb'} strokeDasharray="3 4" vertical={false} />
+                <XAxis dataKey="status" tick={{ fill: isDark ? '#8ea5c7' : '#586a83', fontSize: 10 }} axisLine={{ stroke: isDark ? '#1d355e' : '#d5dfeb' }} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: isDark ? '#8ea5c7' : '#586a83', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={isDark ? { backgroundColor: '#0d2042', borderColor: '#203a68', color: '#f1f6ff', borderRadius: 8 } : undefined} />
+                <Bar dataKey="count" fill={isDark ? '#2980ff' : '#0461e5'} radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -303,7 +305,7 @@ function printPayslip(payroll: Payroll, rowId: string) {
   if (!win) return
   win.document.write(`
     <html><head><title>Payslip</title></head><body style="font-family:Arial;padding:32px">
-      <h1>REMIT Payslip</h1>
+      <h1>Paymeo Payslip</h1>
       <p><strong>Employee:</strong> ${row.employee.firstName} ${row.employee.lastName}</p>
       <p><strong>Email:</strong> ${row.employee.email}</p>
       <p><strong>Payroll Date:</strong> ${new Date(payroll.scheduledDate).toLocaleString()}</p>

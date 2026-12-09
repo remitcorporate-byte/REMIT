@@ -9,6 +9,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { PageState } from '../components/ui/PageState'
 import { useLoad } from '../hooks/useLoad'
 import { useAuth } from '../auth/AuthContext'
+import { useTheme } from '../theme/ThemeContext'
 
 const fallbackTrends = [
   { month: 'Jan', deposits: 780000000, payroll: 520000000 },
@@ -21,6 +22,11 @@ const fallbackTrends = [
 
 export function DashboardPage() {
   const { can } = useAuth()
+  const { isDark } = useTheme()
+  const gridStroke = isDark ? '#1d355e' : '#d5dfeb'
+  const tickFill = isDark ? '#8ea5c7' : '#586a83'
+  const depositStroke = isDark ? '#2be8a6' : '#0f2854'
+  const payrollStroke = isDark ? '#388bff' : '#0461e5'
   const dashboard = useLoad(api.dashboard)
   const stats = useLoad(api.stats)
   const employees = useLoad(() => api.employees(''))
@@ -53,12 +59,15 @@ export function DashboardPage() {
           <div className="dashboard-chart">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trends} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
-                <CartesianGrid stroke="#e6dfda" strokeDasharray="3 4" vertical={false} />
-                <XAxis dataKey="month" interval="preserveStartEnd" minTickGap={16} tick={{ fill: '#766d73', fontSize: 10 }} axisLine={{ stroke: '#d8d0cc' }} tickLine={false} />
-                <YAxis width={56} tickFormatter={(value) => `₦${Number(value) / 1000000}m`} tick={{ fill: '#766d73', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(value) => formatNaira(Number(value))} />
-                <Area type="monotone" dataKey="deposits" stroke="#2b132b" fill="#2b132b" fillOpacity={0.04} strokeWidth={2.2} />
-                <Area type="monotone" dataKey="payroll" stroke="#e85d2a" fill="#e85d2a" fillOpacity={0.05} strokeWidth={2.2} />
+                <CartesianGrid stroke={gridStroke} strokeDasharray="3 4" vertical={false} />
+                <XAxis dataKey="month" interval="preserveStartEnd" minTickGap={16} tick={{ fill: tickFill, fontSize: 10 }} axisLine={{ stroke: gridStroke }} tickLine={false} />
+                <YAxis width={56} tickFormatter={(value) => `₦${Number(value) / 1000000}m`} tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  formatter={(value) => formatNaira(Number(value))}
+                  contentStyle={isDark ? { backgroundColor: '#0d2042', borderColor: '#203a68', color: '#f1f6ff', borderRadius: 8 } : undefined}
+                />
+                <Area type="monotone" dataKey="deposits" stroke={depositStroke} fill={depositStroke} fillOpacity={isDark ? 0.14 : 0.04} strokeWidth={2.2} />
+                <Area type="monotone" dataKey="payroll" stroke={payrollStroke} fill={payrollStroke} fillOpacity={isDark ? 0.16 : 0.05} strokeWidth={2.2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

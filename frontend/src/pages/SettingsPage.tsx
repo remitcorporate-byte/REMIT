@@ -209,7 +209,7 @@ export function SettingsPage() {
           {(sessions.data || []).map((session) => <div key={session.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm"><span>{deviceLabel(session.userAgent, session.deviceName)} {session.current ? '· This device' : ''}<small className="ml-2 text-slate-500">Last used {new Date(session.lastUsedAt).toLocaleString()}</small></span>{!session.current && <button className="btn-secondary" onClick={() => api.revokeSession(session.id).then(sessions.reload)}>Revoke</button>}</div>)}
         </div>
         <button className="btn-secondary mt-4" onClick={() => {
-          if (window.confirm('Sign out of every active REMIT session?')) void logoutAll()
+          if (window.confirm('Sign out of every active Paymeo session?')) void logoutAll()
         }}>Sign out everywhere</button>
       </Card>
 

@@ -1,11 +1,11 @@
-# REMIT Backend Technology Review
+# Paymeo Backend Technology Review
 
 **Reviewed:** July 30, 2026  
 **Scope:** Current backend technology, architecture, production suitability, and recommended priorities
 
 ## Executive Summary
 
-REMIT's backend technology is appropriate for the product, particularly at MVP and early-production scale. A rewrite in another framework or language is not currently justified.
+Paymeo's backend technology is appropriate for the product, particularly at MVP and early-production scale. A rewrite in another framework or language is not currently justified.
 
 The primary concerns are architectural and operational rather than problems with Node.js, Express, TypeScript, Prisma, or PostgreSQL. The existing stack can support the product, but payroll execution, database connection management, observability, authentication, and automated testing need further hardening before the system should be treated as a mature financial platform.
 
@@ -256,7 +256,7 @@ The database should remain the source of truth for payroll, wallet, transaction,
 
 ## Final Verdict
 
-Express, TypeScript, Prisma, PostgreSQL, Supabase, and Paystack form a suitable backend stack for REMIT. The technology does not need to be replaced.
+Express, TypeScript, Prisma, PostgreSQL, Supabase, and Paystack form a suitable backend stack for Paymeo. The technology does not need to be replaced.
 
 The backend should currently be considered a well-structured MVP moving toward production readiness, rather than a fully mature payroll-processing platform. The highest risks come from the in-process job infrastructure, distributed execution behavior, database connection management, limited production observability, and incomplete automated failure testing.
 

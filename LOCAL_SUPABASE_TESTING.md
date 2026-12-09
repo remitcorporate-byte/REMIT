@@ -1,6 +1,6 @@
 # Local Supabase Testing
 
-REMIT can run integration tests against an isolated PostgreSQL database inside
+Paymeo can run integration tests against an isolated PostgreSQL database inside
 the existing local Supabase Docker stack. This keeps test users, employees, and
 payroll records away from the remote Supabase project.
 
@@ -12,26 +12,26 @@ The local Supabase PostgreSQL service is exposed at:
 Host: 127.0.0.1
 Port: 54322
 User: postgres
-Database: remit_test
+Database: paymeo_test
 Schema: public
 ```
 
-The `remit_test` database was created separately from the existing local
-Supabase project database. All seven REMIT Prisma migrations have been applied.
+The `paymeo_test` database was created separately from the existing local
+Supabase project database. All seven Paymeo Prisma migrations have been applied.
 
 ## Run the local integration smoke test
 
 Make sure Docker Desktop and the local Supabase stack are running, then execute:
 
 ```powershell
-cd C:\dev\remit\REMIT\backend
+cd C:\dev\remit\Paymeo\backend
 corepack pnpm test:local-supabase
 ```
 
 The script:
 
 1. Sets local-only environment variables in the child PowerShell process.
-2. Points `DATABASE_URL` and `DIRECT_URL` at `remit_test`.
+2. Points `DATABASE_URL` and `DIRECT_URL` at `paymeo_test`.
 3. Enables Paystack mock mode.
 4. Applies pending Prisma migrations.
 5. Regenerates the Prisma client.
@@ -52,7 +52,7 @@ keeping payroll records in the disposable local Supabase database.
 ```powershell
 powershell -ExecutionPolicy Bypass `
   -File scripts/test-local-supabase.ps1 `
-  -DatabaseUrl "postgresql://postgres:postgres@127.0.0.1:54322/remit_test?schema=public" `
+  -DatabaseUrl "postgresql://postgres:postgres@127.0.0.1:54322/paymeo_test?schema=public" `
   -Port 5001
 ```
 
@@ -107,7 +107,7 @@ idempotency, concurrency, webhook, wallet, and payroll tests recommended in
 
 ## Safety notes
 
-- `remit_test` contains disposable test data.
+- `paymeo_test` contains disposable test data.
 - Paystack calls use mock mode and do not move real money.
 - Never reuse the local JWT or Paystack placeholder values in production.
 - Do not point the local test script at a production database.
