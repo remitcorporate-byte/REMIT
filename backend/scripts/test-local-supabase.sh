@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PORT="${PORT:-5000}"
-DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54322/remit_test?schema=public}"
+DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54322/paymeo_test?schema=public}"
 export NODE_ENV=test PORT DATABASE_URL DIRECT_URL="$DATABASE_URL"
 export FRONTEND_URL=http://localhost:5173
 export JWT_SECRET="${JWT_SECRET:-remit-local-test-secret-do-not-use-in-production}"

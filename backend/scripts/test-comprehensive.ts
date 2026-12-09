@@ -4,7 +4,7 @@ import { exec } from 'child_process';
 const BASE_URL = 'http://localhost:5000/api/v1';
 
 async function runTests() {
-    console.log('🚀 Starting Comprehensive REMIT API Tests...\n');
+    console.log('🚀 Starting Comprehensive Paymeo API Tests...\n');
     let token = '';
     let employeeId = '';
     let payrollId = '';
@@ -17,11 +17,11 @@ async function runTests() {
         // Phase 1: Authentication & Identity
         console.log('--- Phase 1: Authentication ---');
         const registerUser = {
-            email: `admin_${Date.now()}@remit.com`,
+            email: `admin_${Date.now()}@paymeo.app`,
             password: 'password123',
             firstName: 'Admin',
             lastName: 'User',
-            companyName: 'REMIT Tech',
+            companyName: 'Paymeo Tech',
         };
         const regRes = await axios.post(`${BASE_URL}/auth/register`, registerUser);
         console.log('✅ POST /auth/register: Success');
@@ -52,7 +52,7 @@ async function runTests() {
         const newEmp = {
             firstName: 'Jane',
             lastName: 'Doe',
-            email: `jane_${Date.now()}@remit.com`,
+            email: `jane_${Date.now()}@paymeo.app`,
             phone: '08000000001',
             salary: 1000000, // 10,000 NGN
             bankName: 'Access Bank',

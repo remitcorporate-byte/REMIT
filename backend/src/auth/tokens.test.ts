@@ -19,7 +19,7 @@ describe('session auth primitives', () => {
   });
 
   it('parses cookies without cookie-parser', () => {
-    expect(parseCookieHeader('remit_rt=abc%2B123; theme=dark')).toEqual({ remit_rt: 'abc+123', theme: 'dark' });
+    expect(parseCookieHeader('paymeo_rt=abc%2B123; theme=dark')).toEqual({ paymeo_rt: 'abc+123', theme: 'dark' });
   });
 
   it('enforces OTP expiry, attempts and timing-safe value comparison', () => {

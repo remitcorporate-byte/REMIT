@@ -309,7 +309,7 @@ Response: 201 Created
     "id": "user_id",
     "email": "finance@company.com",
     "role": "FINANCE",
-    "temporaryPassword": "Remit-generated!"
+    "temporaryPassword": "Paymeo-generated!"
   }
 }
 ```

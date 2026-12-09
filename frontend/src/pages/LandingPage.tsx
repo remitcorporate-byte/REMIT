@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ThemeToggle } from '../theme/ThemeContext'
 import './landing.css'
 
 type AuthMode = 'login' | 'register'
@@ -41,11 +42,11 @@ const permissions = [
 
 const roles = ['Owner', 'Admin', 'Finance', 'Viewer', 'Employee']
 
-function RemitMark() {
+function PaymeoMark() {
   return (
-    <span className="remit-brand" aria-label="REMIT">
-      <span className="remit-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-      <strong>REMIT</strong>
+    <span className="paymeo-brand" aria-label="Paymeo">
+      <img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
+      <strong>PAYMEO</strong>
     </span>
   )
 }
@@ -87,7 +88,7 @@ export function LandingPage({ onAuth }: LandingPageProps) {
     <div className="landing" ref={root}>
       <header className="landing-nav">
         <button className="landing-brand-button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          <RemitMark />
+          <PaymeoMark />
         </button>
         <nav className={menuOpen ? 'landing-nav-links is-open' : 'landing-nav-links'} aria-label="Main navigation">
           <button onClick={() => navigateTo('product')}>Product</button>
@@ -95,6 +96,7 @@ export function LandingPage({ onAuth }: LandingPageProps) {
           <button onClick={() => navigateTo('security')}>Security</button>
         </nav>
         <div className="landing-nav-actions">
+          <ThemeToggle variant="landing" />
           <button className="landing-button landing-button-quiet" onClick={() => onAuth('login')}>Sign in</button>
           <button className="landing-button landing-button-primary" onClick={() => onAuth('register')}>Run payroll</button>
         </div>
@@ -114,9 +116,9 @@ export function LandingPage({ onAuth }: LandingPageProps) {
             </div>
           </div>
 
-          <div className="payroll-preview" aria-label="REMIT payroll overview preview">
+          <div className="payroll-preview" aria-label="Paymeo payroll overview preview">
             <div className="preview-sidebar">
-              <RemitMark />
+              <PaymeoMark />
               {['Overview', 'Wallet', 'Employees', 'Payroll', 'Approvals', 'Reconciliation'].map((item, index) => (
                 <span className={index === 0 ? 'is-active' : ''} key={item}>{item}</span>
               ))}
@@ -126,7 +128,7 @@ export function LandingPage({ onAuth }: LandingPageProps) {
               <div className="preview-heading"><h2>Payroll overview</h2><button>Review payroll</button></div>
               <div className="preview-stats">
                 <div className="is-mint"><small>Ready to approve</small><strong>12 employees</strong></div>
-                <div className="is-orange"><small>Payroll amount</small><strong>₦8,450,000</strong></div>
+                <div className="is-blue"><small>Payroll amount</small><strong>₦8,450,000</strong></div>
                 <div><small>Approval progress</small><strong>2 of 3</strong><span className="progress"><i /></span></div>
               </div>
               <div className="preview-table">
@@ -193,7 +195,7 @@ export function LandingPage({ onAuth }: LandingPageProps) {
       </main>
 
       <footer className="landing-footer">
-        <RemitMark />
+        <PaymeoMark />
         <button onClick={() => navigateTo('product')}>Product</button>
         <button onClick={() => navigateTo('security')}>Security</button>
         <a href={`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'}/health`}>API status</a>

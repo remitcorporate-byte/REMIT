@@ -17,16 +17,16 @@ export function generateAccessToken(claims: AccessClaims): string {
   return jwt.sign(claims, config.jwt.secret, {
     algorithm: 'HS256',
     expiresIn: config.jwt.accessTtl as jwt.SignOptions['expiresIn'],
-    issuer: 'remit-api',
-    audience: 'remit-api',
+    issuer: 'paymeo-api',
+    audience: 'paymeo-api',
   });
 }
 
 export function verifyAccessToken(token: string): AccessClaims & jwt.JwtPayload {
   return jwt.verify(token, config.jwt.secret, {
     algorithms: ['HS256'],
-    issuer: 'remit-api',
-    audience: 'remit-api',
+    issuer: 'paymeo-api',
+    audience: 'paymeo-api',
   }) as AccessClaims & jwt.JwtPayload;
 }
 

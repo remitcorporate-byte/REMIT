@@ -10,7 +10,7 @@ export const payrollQueueMode: PayrollQueueMode =
       : 'in-process';
 
 export const payrollQueueName =
-  process.env.PAYROLL_QUEUE_NAME || 'remit-payroll';
+  process.env.PAYROLL_QUEUE_NAME || 'paymeo-payroll';
 
 function redisUrl() {
   const value = process.env.REDIS_URL;

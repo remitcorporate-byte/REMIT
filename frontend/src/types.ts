@@ -54,6 +54,7 @@ export type TeamMember = {
 
 export type Company = {
   id: string
+  isActive?: boolean
   name: string
   email: string
   phone?: string | null

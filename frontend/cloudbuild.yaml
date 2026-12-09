@@ -9,3 +9,6 @@ steps:
       - .
 images:
   - ${_IMAGE}
+
+substitutions:
+  _VITE_API_URL: https://api.paymeo.app/api/v1

@@ -3,12 +3,13 @@ import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, LockKeyhole } from 
 import { api, authStore } from '../api'
 import type { User } from '../types'
 import { Notice } from '../components/ui/Notice'
+import { ThemeToggle } from '../theme/ThemeContext'
 import './auth.css'
 
 type Mode = 'login' | 'register'
 
 function AuthBrand() {
-  return <span className="auth-brand"><span aria-hidden="true"><i /><i /><i /><i /></span><strong>REMIT</strong></span>
+  return <span className="auth-brand"><img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} /><strong>PAYMEO</strong></span>
 }
 
 export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {
@@ -32,7 +33,7 @@ export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {
         : await api.register({ ...form, email: form.email.trim().toLowerCase() })
       if (user.role === 'EMPLOYEE') {
         authStore.clear()
-        throw new Error('Employee accounts use the REMIT mobile app. This web workspace is for payroll operations.')
+        throw new Error('Employee accounts use the Paymeo mobile app. This web workspace is for payroll operations.')
       }
       onAuthed(user)
     } catch (err) {
@@ -65,6 +66,7 @@ export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {
       </section>
 
       <section className="auth-form-side">
+        <ThemeToggle className="auth-theme-corner" />
         <div className="auth-form-wrap">
           <div className="auth-mobile-brand"><AuthBrand />{onBack && <button onClick={onBack}><ArrowLeft size={18} /> Home</button>}</div>
           <h2>{mode === 'login' ? 'Welcome back' : 'Create your workspace'}</h2>
@@ -94,7 +96,7 @@ export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {
           </form>
 
           <p className="auth-switch">
-            {mode === 'login' ? 'New to REMIT?' : 'Already have an account?'}{' '}
+            {mode === 'login' ? 'New to Paymeo?' : 'Already have an account?'}{' '}
             <button onClick={() => changeMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button>
           </p>
           {mode === 'login' && <p className="auth-switch"><a href="/?forgot=1">Forgot password?</a></p>}

@@ -91,7 +91,7 @@ export default function NewPayrollScreen() {
 
 const styles = StyleSheet.create({
   intro: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  summary: { backgroundColor: colors.aubergine, gap: 6 },
+  summary: { backgroundColor: colors.navy, gap: 6 },
   summaryLabel: { color: colors.onDarkMuted, fontSize: 12, fontWeight: '700' },
   summaryAmount: { color: colors.surface, fontSize: 30, fontWeight: '900' },
   summaryMeta: { color: colors.accent, fontSize: 12, fontWeight: '800' },

@@ -10,6 +10,7 @@ import {
   reactivateEmployee,
 } from '../controllers/employee.controller';
 import { protect, authorizePermission } from '../middleware/auth';
+import { requireActiveCompany } from '../middleware/activeCompany';
 
 const router = Router();
 
@@ -19,11 +20,11 @@ router.get('/banks', authorizePermission('bank.verify'), listBanks);
 router.post('/verify-bank', authorizePermission('bank.verify'), verifyBank);
 router.route('/')
   .get(authorizePermission('employee.read'), getEmployees)
-  .post(authorizePermission('employee.manage'), createEmployee);
+  .post(authorizePermission('employee.manage'), requireActiveCompany, createEmployee);
 router.route('/:id')
   .get(authorizePermission('employee.read'), getEmployee)
-  .put(authorizePermission('employee.manage'), updateEmployee)
-  .delete(authorizePermission('employee.manage'), deleteEmployee);
-router.put('/:id/reactivate', authorizePermission('employee.manage'), reactivateEmployee);
+  .put(authorizePermission('employee.manage'), requireActiveCompany, updateEmployee)
+  .delete(authorizePermission('employee.manage'), requireActiveCompany, deleteEmployee);
+router.put('/:id/reactivate', authorizePermission('employee.manage'), requireActiveCompany, reactivateEmployee);
 
 export default router;

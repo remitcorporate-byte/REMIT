@@ -58,7 +58,7 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 const server = app.listen(config.port, () => {
-  console.log(`[Server] REMIT API running in ${config.env} mode on port ${config.port}`);
+  console.log(`[Server] Paymeo API running in ${config.env} mode on port ${config.port}`);
   console.log(`[Server] Health check: http://localhost:${config.port}/api/v1/health`);
 
   // The scheduler only discovers due payrolls and enqueues them. In Redis mode,

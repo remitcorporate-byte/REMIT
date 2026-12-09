@@ -1,27 +1,27 @@
 {
   "expo": {
-    "name": "REMIT",
-    "slug": "remit-mobile",
+    "name": "Paymeo",
+    "slug": "paymeo-mobile",
     "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "remit",
+    "scheme": "paymeo",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.apexleger.remit"
+      "bundleIdentifier": "com.paymeo.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1F0B20",
+        "backgroundColor": "#091D40",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.apexleger.remit",
+      "package": "com.paymeo.app",
       "versionCode": 2
     },
     "web": {
@@ -37,9 +37,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#1F0B20",
+          "backgroundColor": "#091D40",
           "dark": {
-            "backgroundColor": "#1F0B20"
+            "backgroundColor": "#091D40"
           }
         }
       ]
@@ -48,6 +48,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#1F0B20"
+    "backgroundColor": "#091D40"
   }
 }

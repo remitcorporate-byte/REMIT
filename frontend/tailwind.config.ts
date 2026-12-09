@@ -1,26 +1,27 @@
 import type { Config } from 'tailwindcss'
 
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        ink: '#211a20',
-        remit: {
-          50: '#fff3ec',
-          100: '#ffe0d1',
-          600: '#e85d2a',
-          700: '#c94719',
+        ink: '#0f2854',
+        paymeo: {
+          50: '#eaf3ff',
+          100: '#c5ddff',
+          600: '#0461e5',
+          700: '#07379d',
         },
         mint: {
-          50: '#eef9f3',
-          200: '#b9e8cf',
-          600: '#2f8a5d',
-          700: '#226c48',
+          50: '#e8faf3',
+          200: '#b4f1dd',
+          600: '#087454',
+          700: '#087454',
         },
       },
       boxShadow: {
-        soft: '0 14px 36px rgba(43, 19, 43, 0.07)',
+        soft: '0 14px 36px rgba(15, 40, 84, 0.07)',
       },
     },
   },

@@ -1,5 +1,5 @@
 /**
- * Local demo data for REMIT.
+ * Local demo data for Paymeo.
  *
  *   pnpm db:seed           # seed an empty database
  *   pnpm db:seed --reset   # wipe ALL rows first (local databases only)
@@ -13,7 +13,7 @@ import { accountNumberLast4, encryptField } from '../src/utils/crypto';
 
 const prisma = new PrismaClient();
 
-export const DEMO_PASSWORD = 'RemitDemo2026';
+export const DEMO_PASSWORD = 'PaymeoDemo2026';
 const naira = (amount: number) => Math.round(amount * 100); // -> kobo
 
 const dbUrl = process.env.DATABASE_URL || '';
@@ -23,10 +23,10 @@ if (!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(dbUrl)) {
 }
 
 const USERS: { key: string; firstName: string; lastName: string; email: string; role: Role }[] = [
-  { key: 'owner', firstName: 'Adaeze', lastName: 'Okafor', email: 'owner@demo.remit.ng', role: 'OWNER' },
-  { key: 'admin', firstName: 'Ibrahim', lastName: 'Bello', email: 'admin@demo.remit.ng', role: 'ADMIN' },
-  { key: 'finance', firstName: 'Tunde', lastName: 'Adeyemi', email: 'finance@demo.remit.ng', role: 'FINANCE' },
-  { key: 'viewer', firstName: 'Ngozi', lastName: 'Eze', email: 'viewer@demo.remit.ng', role: 'VIEWER' },
+  { key: 'owner', firstName: 'Adaeze', lastName: 'Okafor', email: 'owner@demo.paymeo.app', role: 'OWNER' },
+  { key: 'admin', firstName: 'Ibrahim', lastName: 'Bello', email: 'admin@demo.paymeo.app', role: 'ADMIN' },
+  { key: 'finance', firstName: 'Tunde', lastName: 'Adeyemi', email: 'finance@demo.paymeo.app', role: 'FINANCE' },
+  { key: 'viewer', firstName: 'Ngozi', lastName: 'Eze', email: 'viewer@demo.paymeo.app', role: 'VIEWER' },
 ];
 
 const BANKS = [

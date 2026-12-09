@@ -362,7 +362,7 @@ export const issueApprovalCode = async (req: Request, res: Response, next: NextF
     const code = crypto.randomInt(100000, 1000000).toString();
     await prisma.oneTimeCode.updateMany({ where: { userId: req.user.id, purpose: 'PAYROLL_APPROVAL', consumedAt: null }, data: { consumedAt: new Date() } });
     await prisma.oneTimeCode.create({ data: { userId: req.user.id, purpose: 'PAYROLL_APPROVAL', codeHash: hashToken(code), expiresAt: new Date(Date.now() + 10 * 60 * 1000), metadata: { payrollId: payroll.id } } });
-    await sendEmail({ to: req.user.email, subject: 'REMIT payroll approval code', text: `Your payroll approval code is ${code}. It expires in 10 minutes.` });
+    await sendEmail({ to: req.user.email, subject: 'Paymeo payroll approval code', text: `Your payroll approval code is ${code}. It expires in 10 minutes.` });
     await auditService.record({ companyId: req.user.companyId, userId: req.user.id, action: 'APPROVAL_CODE_ISSUED', entityType: 'Payroll', entityId: payroll.id });
     res.json({ success: true, data: { required: true, expiresIn: 600 } });
   } catch (error) { next(error); }

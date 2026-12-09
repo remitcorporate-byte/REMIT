@@ -52,7 +52,7 @@ USE_PAYSTACK_MOCK=false
 # ======================
 # Get from: https://app.sendgrid.com/settings/api_keys
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-EMAIL_FROM=noreply@yourapp.com
+EMAIL_FROM=Paymeo <no-reply@localhost>
 
 # Alternative: Use Gmail SMTP (for development)
 # EMAIL_SERVICE=gmail
@@ -125,8 +125,24 @@ BULL_BOARD_ENABLED=true
 # ======================
 # NOTES
 # ======================
+# Platform Console: optional separate signing secret and optional comma-separated IPv4/CIDR allowlist.
+PLATFORM_JWT_SECRET=
+PLATFORM_IP_ALLOWLIST=
+# Bootstrap only; remove after creating the first Super Admin.
+PLATFORM_ADMIN_EMAIL=
+PLATFORM_ADMIN_FIRST_NAME=
+PLATFORM_ADMIN_LAST_NAME=
+PLATFORM_ADMIN_PASSWORD=
 # 1. NEVER commit .env to Git
 # 2. Use test keys in development
 # 3. Use live keys in production only
 # 4. Generate strong secrets (min 32 chars)
 # 5. Keep this file secure
+
+# Production (retain localhost defaults above for development):
+# FRONTEND_URL=https://paymeo.app,https://www.paymeo.app
+# APP_URL=https://paymeo.app
+# EMAIL_FROM=Paymeo <no-reply@paymeo.app>
+# EXPO_PUBLIC_API_URL=https://api.paymeo.app/api/v1
+# VITE_API_URL=https://api.paymeo.app/api/v1
+# COOKIE_CROSS_SITE=false

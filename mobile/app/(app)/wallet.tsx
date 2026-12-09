@@ -3,19 +3,22 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { confirmAction } from '@/src/lib/confirm';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { TransactionRow } from '@/src/components/transaction-row';
 import { Button, Card, EmptyState, ErrorMessage, Field, PageHeading, Screen } from '@/src/components/ui';
-import { colors } from '@/src/constants/theme';
+import type { ThemeColors } from '@/src/constants/theme';
 import { type DepositOutcome, pollDeposit } from '@/src/lib/deposit-verification';
+import { useColors } from '@/src/theme/theme-provider';
 
 export default function WalletScreen() {
   const { can } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [amount, setAmount] = useState('');
   const [message, setMessage] = useState('');
   const [paymentOutcome, setPaymentOutcome] = useState<DepositOutcome | null>(null);
@@ -72,7 +75,7 @@ export default function WalletScreen() {
       setPaymentOutcome(null);
       pendingReference.current = reference;
       try {
-        await WebBrowser.openAuthSessionAsync(authorizationUrl, 'remit://wallet');
+        await WebBrowser.openAuthSessionAsync(authorizationUrl, 'paymeo://wallet');
       } finally {
         await verifyPending();
       }
@@ -152,22 +155,24 @@ export default function WalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  balanceCard: { backgroundColor: colors.aubergine, borderRadius: 14, borderRightColor: colors.accent, borderRightWidth: 6, gap: 10, padding: 24, overflow: 'hidden' },
-  balanceLabel: { color: colors.onDarkMuted, fontSize: 13, fontWeight: '700' },
-  balance: { color: colors.surface, fontSize: 36, fontWeight: '900', letterSpacing: -1.2 },
-  balanceRow: { flexDirection: 'row', gap: 32, marginTop: 10 },
-  metaLabel: { color: colors.onDarkFaint, fontSize: 11, marginBottom: 3 },
-  metaValue: { color: colors.surface, fontSize: 13, fontWeight: '800' },
-  fund: { gap: 14 },
-  sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  copy: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  transactions: { gap: 10 },
-  sectionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-  linkAction: { justifyContent: 'center', minHeight: 44 },
-  link: { color: colors.primary, fontSize: 14, fontWeight: '800' },
-  paymentMessage: { fontSize: 13, lineHeight: 20 },
-  confirmed: { color: colors.success },
-  failed: { color: colors.danger },
-  processing: { color: colors.warning },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    balanceCard: { backgroundColor: colors.heroCard, borderColor: colors.line, borderRadius: 14, borderRightColor: colors.accent, borderRightWidth: 6, borderWidth: 1, gap: 10, padding: 24, overflow: 'hidden' },
+    balanceLabel: { color: colors.onDarkMuted, fontSize: 13, fontWeight: '700' },
+    balance: { color: colors.onDark, fontSize: 36, fontWeight: '900', letterSpacing: -1.2 },
+    balanceRow: { flexDirection: 'row', gap: 32, marginTop: 10 },
+    metaLabel: { color: colors.onDarkFaint, fontSize: 11, marginBottom: 3 },
+    metaValue: { color: colors.onDark, fontSize: 13, fontWeight: '800' },
+    fund: { gap: 14 },
+    sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
+    copy: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+    transactions: { gap: 10 },
+    sectionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
+    linkAction: { justifyContent: 'center', minHeight: 44 },
+    link: { color: colors.primary, fontSize: 14, fontWeight: '800' },
+    paymentMessage: { fontSize: 13, lineHeight: 20 },
+    confirmed: { color: colors.success },
+    failed: { color: colors.danger },
+    processing: { color: colors.warning },
+  });
+}

@@ -73,7 +73,7 @@ export const authStore = {
 }
 
 async function refreshSession(): Promise<User | null> {
-  if (typeof window !== 'undefined' && window.localStorage.getItem('remit_has_session') !== '1') return null
+  if (typeof window !== 'undefined' && window.localStorage.getItem('paymeo_has_session') !== '1') return null
   if (!refreshPromise) {
     refreshPromise = fetch(`${API_URL}/auth/refresh`, { method: 'POST', credentials: 'include' })
       .then(async (response) => {
@@ -81,12 +81,12 @@ async function refreshSession(): Promise<User | null> {
         const payload = await response.json() as ApiResponse<{ accessToken?: string; token?: string; user: User }>
         accessToken = payload.data.accessToken || payload.data.token || null
         cachedUser = payload.data.user
-        window.localStorage.setItem('remit_has_session', '1')
+        window.localStorage.setItem('paymeo_has_session', '1')
         return cachedUser
       })
       .catch(() => {
         authStore.clear()
-        window.localStorage.removeItem('remit_has_session')
+        window.localStorage.removeItem('paymeo_has_session')
         return null
       })
       .finally(() => { refreshPromise = null })
@@ -106,7 +106,7 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
   try {
     response = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' })
   } catch {
-    throw new Error('Cannot connect to REMIT right now. Check your connection and try again.')
+    throw new Error('Cannot connect to Paymeo right now. Check your connection and try again.')
   }
 
   const text = await response.text()
@@ -143,7 +143,7 @@ export const api = {
       body: JSON.stringify({ email, password }),
     })
     authStore.save(res.data.accessToken || res.data.token || '', res.data.user)
-    window.localStorage.setItem('remit_has_session', '1')
+    window.localStorage.setItem('paymeo_has_session', '1')
     return res.data.user
   },
   async register(input: {
@@ -158,12 +158,12 @@ export const api = {
       body: JSON.stringify(input),
     })
     authStore.save(res.data.accessToken || res.data.token || '', res.data.user)
-    window.localStorage.setItem('remit_has_session', '1')
+    window.localStorage.setItem('paymeo_has_session', '1')
     return res.data.user
   },
   me: () => request<ApiResponse<User>>('/auth/me').then((r) => r.data),
-  logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' }).finally(() => { authStore.clear(); window.localStorage.removeItem('remit_has_session') }),
-  logoutAll: () => request<{ success: boolean }>('/auth/logout-all', { method: 'POST' }).finally(() => { authStore.clear(); window.localStorage.removeItem('remit_has_session') }),
+  logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' }).finally(() => { authStore.clear(); window.localStorage.removeItem('paymeo_has_session') }),
+  logoutAll: () => request<{ success: boolean }>('/auth/logout-all', { method: 'POST' }).finally(() => { authStore.clear(); window.localStorage.removeItem('paymeo_has_session') }),
   forgotPassword: (email: string) => request<{ success: boolean; message?: string }>('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (token: string, password: string) => request<{ success: boolean }>('/auth/password/reset', { method: 'POST', body: JSON.stringify({ token, password }) }),
   changePassword: (currentPassword: string, newPassword: string) => request<ApiResponse<{ accessToken?: string; token?: string }>>('/auth/password/change', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }).then((r) => { accessToken = r.data.accessToken || r.data.token || accessToken; return r }),

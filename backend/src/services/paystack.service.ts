@@ -78,7 +78,7 @@ class PaystackService {
           status: 'success',
           amount: 500000,
           reference,
-          customer: { email: 'test@remit.com' }
+          customer: { email: 'test@paymeo.app' }
         }
       };
     }

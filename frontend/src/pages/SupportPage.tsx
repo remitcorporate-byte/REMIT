@@ -217,7 +217,7 @@ export function SupportPage() {
               <div className="support-messages">
                 {ticket.messages.map((message) => (
                   <article key={message.id} className={`support-message is-${message.senderType.toLowerCase()}`}>
-                    <div><strong>{message.senderType === 'SUPPORT' ? 'REMIT Support' : message.author ? `${message.author.firstName} ${message.author.lastName}` : 'System'}</strong><time>{formatDate(message.createdAt)}</time></div>
+                    <div><strong>{message.senderType === 'SUPPORT' ? 'Paymeo Support' : message.author ? `${message.author.firstName} ${message.author.lastName}` : 'System'}</strong><time>{formatDate(message.createdAt)}</time></div>
                     <p>{message.body}</p>
                   </article>
                 ))}

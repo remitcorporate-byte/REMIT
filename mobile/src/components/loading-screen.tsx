@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { BrandLockup } from '@/src/components/brand-mark';
 import { colors } from '@/src/constants/theme';
 
-/** Matches the native splash (aubergine + mark) so launch feels continuous. */
+/** Matches the native splash (deep navy + mark) so launch feels continuous. */
 export function LoadingScreen({ label = 'Loading...' }: { label?: string }) {
   return (
     <View style={styles.container}>
@@ -17,7 +17,7 @@ export function LoadingScreen({ label = 'Loading...' }: { label?: string }) {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    backgroundColor: colors.aubergineDeep,
+    backgroundColor: colors.navyDeep,
     flex: 1,
     gap: 22,
     justifyContent: 'center',

@@ -1,15 +1,34 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Redirect, Tabs } from 'expo-router';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/src/auth/auth-provider';
 import { LoadingScreen } from '@/src/components/loading-screen';
 import { NotificationBell } from '@/src/components/notification-bell';
-import { colors } from '@/src/constants/theme';
+import { useTheme } from '@/src/theme/theme-provider';
+
+function HeaderActions({ showBell }: { showBell: boolean }) {
+  const { colors, isDark, toggleTheme } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Pressable
+        accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        accessibilityRole="button"
+        hitSlop={10}
+        onPress={toggleTheme}
+        style={{ padding: 4, marginRight: showBell ? 0 : 14 }}>
+        <MaterialIcons color={colors.ink} name={isDark ? 'light-mode' : 'dark-mode'} size={22} />
+      </Pressable>
+      {showBell ? <NotificationBell /> : null}
+    </View>
+  );
+}
 
 export default function AppLayout() {
   const { user, isLoading, can } = useAuth();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   if (isLoading) return <LoadingScreen />;
   if (!user) return <Redirect href="/(auth)/login" />;
@@ -20,8 +39,8 @@ export default function AppLayout() {
         sceneStyle: { backgroundColor: colors.background },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
-        headerTitleStyle: { color: colors.aubergine, fontWeight: '800' },
-        headerRight: () => (can('notification.read') ? <NotificationBell /> : null),
+        headerTitleStyle: { color: colors.navy, fontWeight: '800' },
+        headerRight: () => <HeaderActions showBell={can('notification.read')} />,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 64 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 6 },

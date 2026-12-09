@@ -13,21 +13,22 @@ import {
   exportPayroll,
 } from '../controllers/payroll.controller';
 import { protect, authorizePermission } from '../middleware/auth';
+import { requireActiveCompany } from '../middleware/activeCompany';
 
 const router = Router();
 
 router.use(protect);
 
-router.post('/schedule', authorizePermission('payroll.create'), schedulePayroll);
-router.post('/drafts', authorizePermission('payroll.create'), createPayrollDraft);
+router.post('/schedule', authorizePermission('payroll.create'), requireActiveCompany, schedulePayroll);
+router.post('/drafts', authorizePermission('payroll.create'), requireActiveCompany, createPayrollDraft);
 router.get('/', authorizePermission('payroll.read'), getPayrolls);
 router.get('/:id/export', authorizePermission('payroll.export'), exportPayroll);
 router.get('/:id', authorizePermission('payroll.read'), getPayroll);
-router.put('/:id', authorizePermission('payroll.update'), updatePayrollDraft);
-router.put('/:id/submit', authorizePermission('payroll.submit'), submitPayroll);
-router.put('/:id/approve', authorizePermission('payroll.approve'), approvePayroll);
+router.put('/:id', authorizePermission('payroll.update'), requireActiveCompany, updatePayrollDraft);
+router.put('/:id/submit', authorizePermission('payroll.submit'), requireActiveCompany, submitPayroll);
+router.put('/:id/approve', authorizePermission('payroll.approve'), requireActiveCompany, approvePayroll);
 router.post('/:id/approval-code', authorizePermission('payroll.approve'), issueApprovalCode);
-router.put('/:id/cancel', authorizePermission('payroll.cancel'), cancelPayroll);
-router.put('/:id/retry', authorizePermission('payroll.retry'), retryPayroll);
+router.put('/:id/cancel', authorizePermission('payroll.cancel'), requireActiveCompany, cancelPayroll);
+router.put('/:id/retry', authorizePermission('payroll.retry'), requireActiveCompany, retryPayroll);
 
 export default router;

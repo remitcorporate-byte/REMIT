@@ -8,7 +8,7 @@ export function PageState({ loading, error, onRetry, children }: {
   onRetry: () => void
   children: ReactNode
 }) {
-  if (loading) return <LoadingState label="Loading live REMIT data..." />
+  if (loading) return <LoadingState label="Loading live Paymeo data..." />
 
   if (error) {
     return (

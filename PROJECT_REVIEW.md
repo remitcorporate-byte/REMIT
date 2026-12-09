@@ -1,12 +1,12 @@
-# REMIT Project Review
+# Paymeo Project Review
 
 **Review date:** 30 July 2026  
-**Repository:** `C:\dev\remit\REMIT`  
+**Repository:** `C:\dev\remit\Paymeo`  
 **Scope:** Frontend, backend, database schema, authentication, payroll processing, Paystack integration, runtime readiness, build tooling, and repository state.
 
 ## Executive verdict
 
-REMIT has a credible pilot/demo foundation for a Nigerian payroll operations product. The codebase has a clear frontend/backend split, a useful Prisma data model, company-scoped access patterns, kobo-based monetary storage, Paystack-shaped flows, audit logging, and a functional dashboard surface.
+Paymeo has a credible pilot/demo foundation for a Nigerian payroll operations product. The codebase has a clear frontend/backend split, a useful Prisma data model, company-scoped access patterns, kobo-based monetary storage, Paystack-shaped flows, audit logging, and a functional dashboard surface.
 
 It is not production-ready for handling real payroll money yet. Local remediation
 has closed the immediate duplicate-processing and approval-bypass defects. The
@@ -148,7 +148,7 @@ Can't reach database server at aws-1-eu-central-1.pooler.supabase.com:6543
 The remote/deployed database path therefore remains unverified until that
 connectivity issue is resolved.
 
-An isolated `remit_test` database was subsequently created inside the existing
+An isolated `paymeo_test` database was subsequently created inside the existing
 local Supabase Docker stack at `127.0.0.1:54322`. All six Prisma migrations
 were applied successfully. With Paystack mock mode enabled, the local API smoke
 test passed registration, authentication, company lookup, dashboard loading,
@@ -488,6 +488,6 @@ to a dedicated scheduler process or external trigger.
 
 ## Final conclusion
 
-REMIT is worth continuing. The product surface and backend boundaries are already substantial enough for a controlled pilot. The immediate work should focus on operational correctness and financial safety rather than adding more dashboard features.
+Paymeo is worth continuing. The product surface and backend boundaries are already substantial enough for a controlled pilot. The immediate work should focus on operational correctness and financial safety rather than adding more dashboard features.
 
 The project should not be declared production-ready until database connectivity, durable payroll execution, webhook retry/idempotency, approval enforcement, and automated money-flow tests are all verified in a deployed environment.

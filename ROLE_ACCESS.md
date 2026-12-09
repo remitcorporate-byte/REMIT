@@ -1,6 +1,10 @@
-# REMIT Role and Permission Architecture
+# Paymeo Role and Permission Architecture
 
-REMIT uses one shared application interface composed from effective
+## Platform staff
+
+Platform staff are separate from company users. `SUPER_ADMIN` can manage staff, suspend companies, manage support, and view the platform audit log. `SUPPORT_AGENT` can view platform operations and manage support. `AUDITOR` can view operations and the audit log. See [Platform Console](docs/PLATFORM_CONSOLE.md) for the full operator guide and permission boundary.
+
+Paymeo uses one shared application interface composed from effective
 permissions. It does not maintain duplicated Owner, Admin, Finance, or Viewer
 page trees.
 

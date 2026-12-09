@@ -1,7 +1,7 @@
 {
-  "name": "remit-backend",
+  "name": "paymeo-backend",
   "version": "1.0.0",
-  "description": "REMIT - Automated Payroll System Backend",
+  "description": "Paymeo - Automated Payroll System Backend",
   "main": "dist/server.js",
   "scripts": {
     "dev": "nodemon --exec ts-node src/server.ts",
@@ -19,6 +19,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "db:seed": "ts-node prisma/seed.ts"
+    ,"platform:create-admin": "ts-node scripts/create-platform-admin.ts"
   },
   "keywords": [
     "payroll",

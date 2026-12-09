@@ -11,6 +11,7 @@ export async function recoverStalePayrolls() {
   const stalePayrolls = await prisma.payroll.findMany({
     where: {
       status: 'PROCESSING',
+      company: { isActive: true },
       OR: [
         { processingHeartbeatAt: { lt: cutoff } },
         {
@@ -46,6 +47,7 @@ export async function recoverStalePayrolls() {
         where: {
           id: payroll.id,
           status: 'PROCESSING',
+          company: { isActive: true },
           OR: [
             { processingHeartbeatAt: { lt: cutoff } },
             {
@@ -69,6 +71,7 @@ export async function recoverStalePayrolls() {
       where: {
         id: payroll.id,
         status: 'PROCESSING',
+        company: { isActive: true },
         OR: [
           { processingHeartbeatAt: { lt: cutoff } },
           {
@@ -100,6 +103,7 @@ export async function processDuePayrolls() {
     where: {
       status: 'SCHEDULED',
       scheduledDate: { lte: new Date() },
+      company: { isActive: true },
     },
     select: { id: true, companyId: true },
   });

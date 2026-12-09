@@ -1,16 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api, formatDate, formatNaira } from '@/src/api/client';
 import { labelFor } from '@/src/lib/labels';
 import { useAuth } from '@/src/auth/auth-provider';
 import { Badge, Button, Card, EmptyState, ErrorMessage, PageHeading, Screen } from '@/src/components/ui';
-import { colors } from '@/src/constants/theme';
+import type { ThemeColors } from '@/src/constants/theme';
+import { useColors } from '@/src/theme/theme-provider';
 
 export default function DashboardScreen() {
   const { user, can } = useAuth();
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const dashboard = useQuery({
     queryKey: ['dashboard'],
     queryFn: api.dashboard,
@@ -58,11 +62,11 @@ export default function DashboardScreen() {
       </View>
 
       <View style={styles.stats}>
-        <Card style={styles.stat}>
+        <Card style={[styles.stat, styles.statMint]}>
           <Text style={styles.statValue}>{data?.employeeCount ?? '—'}</Text>
           <Text style={styles.statLabel}>Employees</Text>
         </Card>
-        <Card style={styles.stat}>
+        <Card style={[styles.stat, styles.statBlue]}>
           <Text style={styles.statValue}>{data ? data.upcomingPayrolls.length : '—'}</Text>
           <Text style={styles.statLabel}>Upcoming runs</Text>
         </Card>
@@ -121,32 +125,36 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  balanceCard: { backgroundColor: colors.aubergine, borderRadius: 14, borderRightColor: colors.accent, borderRightWidth: 6, gap: 10, padding: 24, overflow: 'hidden' },
-  balanceLabel: { color: colors.onDarkMuted, fontSize: 13, fontWeight: '700' },
-  balance: { color: colors.surface, fontSize: 36, fontWeight: '900', letterSpacing: -1.2 },
-  balanceMeta: { flexDirection: 'row', gap: 16, marginTop: 8 },
-  balanceMetaText: { color: colors.onDarkFaint, fontSize: 12, fontWeight: '600' },
-  stats: { flexDirection: 'row', gap: 12 },
-  stat: { flex: 1, gap: 5 },
-  statValue: { color: colors.ink, fontSize: 26, fontWeight: '900' },
-  statLabel: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  section: { gap: 10 },
-  sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  actions: { gap: 10 },
-  row: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 15 },
-  rowCopy: { flex: 1, gap: 4 },
-  rowTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
-  rowMeta: { color: colors.muted, fontSize: 12 },
-  amount: { color: colors.ink, fontSize: 14, fontWeight: '900' },
-  loading: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  progress: { gap: 8 },
-  sectionHeading: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-  seeAll: { color: colors.primary, fontSize: 13, fontWeight: '800' },
-  seeAllAction: { justifyContent: 'center', minHeight: 44 },
-  pressed: { opacity: 0.7 },
-  approval: { backgroundColor: colors.warningSoft, borderColor: colors.warning, borderRadius: 18, borderWidth: 1, gap: 5, padding: 18 },
-  approvalTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  approvalAmount: { color: colors.ink, fontSize: 26, fontWeight: '900' },
-  approvalMeta: { color: colors.muted, fontSize: 13 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    balanceCard: { backgroundColor: colors.heroCard, borderColor: colors.line, borderRadius: 14, borderRightColor: colors.accent, borderRightWidth: 6, borderWidth: 1, gap: 10, padding: 24, overflow: 'hidden' },
+    balanceLabel: { color: colors.onDarkMuted, fontSize: 13, fontWeight: '700' },
+    balance: { color: colors.onDark, fontSize: 36, fontWeight: '900', letterSpacing: -1.2 },
+    balanceMeta: { flexDirection: 'row', gap: 16, marginTop: 8 },
+    balanceMetaText: { color: colors.onDarkFaint, fontSize: 12, fontWeight: '600' },
+    stats: { flexDirection: 'row', gap: 12 },
+    stat: { flex: 1, gap: 5 },
+    statMint: { backgroundColor: colors.successSoft, borderColor: colors.successLine },
+    statBlue: { backgroundColor: colors.primarySoft, borderColor: colors.primaryLine },
+    statValue: { color: colors.ink, fontSize: 26, fontWeight: '900' },
+    statLabel: { color: colors.muted, fontSize: 12, lineHeight: 17 },
+    section: { gap: 10 },
+    sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
+    actions: { gap: 10 },
+    row: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 15 },
+    rowCopy: { flex: 1, gap: 4 },
+    rowTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+    rowMeta: { color: colors.muted, fontSize: 12 },
+    amount: { color: colors.ink, fontSize: 14, fontWeight: '900' },
+    loading: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+    progress: { gap: 8 },
+    sectionHeading: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
+    seeAll: { color: colors.primary, fontSize: 13, fontWeight: '800' },
+    seeAllAction: { justifyContent: 'center', minHeight: 44 },
+    pressed: { opacity: 0.7 },
+    approval: { backgroundColor: colors.warningSoft, borderColor: colors.warningLine, borderRadius: 18, borderWidth: 1, gap: 5, padding: 18 },
+    approvalTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
+    approvalAmount: { color: colors.ink, fontSize: 26, fontWeight: '900' },
+    approvalMeta: { color: colors.muted, fontSize: 13 },
+  });
+}

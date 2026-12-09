@@ -19,12 +19,12 @@ function clientIsMobile(req: Request) { return req.header('X-Client')?.toLowerCa
 function setRefreshCookie(res: Response, token: string) {
   const maxAge = config.auth.refreshTokenTtlDays * 24 * 60 * 60 * 1000;
   const sameSite = config.auth.cookieCrossSite ? 'none' : 'lax';
-  res.setHeader('Set-Cookie', `remit_rt=${encodeURIComponent(token)}; Max-Age=${Math.floor(maxAge / 1000)}; Path=/api/v1/auth; HttpOnly; SameSite=${sameSite}${config.env === 'production' || config.auth.cookieCrossSite ? '; Secure' : ''}`);
+  res.setHeader('Set-Cookie', `paymeo_rt=${encodeURIComponent(token)}; Max-Age=${Math.floor(maxAge / 1000)}; Path=/api/v1/auth; HttpOnly; SameSite=${sameSite}${config.env === 'production' || config.auth.cookieCrossSite ? '; Secure' : ''}`);
 }
-function clearRefreshCookie(res: Response) { res.setHeader('Set-Cookie', 'remit_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; SameSite=Lax'); }
-function refreshFromRequest(req: Request) { return (req.body as { refreshToken?: string } | undefined)?.refreshToken || parseCookieHeader(req.headers.cookie).remit_rt; }
+function clearRefreshCookie(res: Response) { res.setHeader('Set-Cookie', 'paymeo_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; SameSite=Lax'); }
+function refreshFromRequest(req: Request) { return (req.body as { refreshToken?: string } | undefined)?.refreshToken || parseCookieHeader(req.headers.cookie).paymeo_rt; }
 function userPayload(user: any) {
-  return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, companyName: user.company?.name || user.ownedCompany?.name };
+  return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, companyName: user.company?.name || user.ownedCompany?.name, company: { isActive: (user.company || user.ownedCompany)?.isActive ?? true } };
 }
 function requestMeta(req: Request) { return { userAgent: req.get('user-agent') || undefined, ipAddress: req.ip, deviceName: req.header('X-Device-Name') || undefined }; }
 async function issueSession(res: Response, req: Request, user: any, family?: { id: string; createdAt: Date }) {
@@ -38,7 +38,7 @@ function sessionData(session: any, currentId?: string) { return { id: session.id
 
 const REFRESH_REUSE_GRACE_MS = 30 * 1000;
 // Compared against when the email is unknown so login timing doesn't reveal which accounts exist.
-const DUMMY_PASSWORD_HASH = bcrypt.hashSync('remit-timing-equaliser', 12);
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('paymeo-timing-equaliser', 12);
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -128,7 +128,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
       const token = crypto.randomBytes(32).toString('base64url');
       await prisma.$transaction(async (tx) => { await tx.oneTimeCode.updateMany({ where: { userId: user.id, purpose: 'PASSWORD_RESET', consumedAt: null }, data: { consumedAt: new Date() } }); await tx.oneTimeCode.create({ data: { userId: user.id, purpose: 'PASSWORD_RESET', codeHash: hashToken(token), expiresAt: new Date(Date.now() + 30 * 60 * 1000) } }); });
       // Swallow delivery errors so the response is identical whether or not the account exists.
-      await sendEmail({ to: user.email, subject: 'Reset your REMIT password', text: `Reset your password: ${config.auth.appUrl}/reset-password?token=${token}` })
+      await sendEmail({ to: user.email, subject: 'Reset your Paymeo password', text: `Reset your password: ${config.auth.appUrl}/reset-password?token=${token}` })
         .catch((error: unknown) => console.error('[Auth] Password reset email failed:', error instanceof Error ? error.message : error));
       if (user.companyId) await auditService.record({ companyId: user.companyId, userId: user.id, action: 'PASSWORD_RESET_REQUESTED', entityType: 'User', entityId: user.id });
     }
@@ -161,7 +161,7 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
 };
 
 export const getMe = async (req: Request, res: Response, next: NextFunction) => {
-  try { const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { company: { include: { wallet: { select: { id: true, balance: true, currency: true } } } } } }); if (!user) throw new AppError('User not found', 404); res.json({ success: true, data: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, company: user.company ? { id: user.company.id, name: user.company.name, email: user.company.email, wallet: user.company.wallet } : null } }); } catch (error) { next(error); }
+  try { const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { company: { include: { wallet: { select: { id: true, balance: true, currency: true } } } } } }); if (!user) throw new AppError('User not found', 404); res.json({ success: true, data: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, company: user.company ? { id: user.company.id, name: user.company.name, email: user.company.email, isActive: user.company.isActive, wallet: user.company.wallet } : null } }); } catch (error) { next(error); }
 };
 
 export { safeEqualText };
