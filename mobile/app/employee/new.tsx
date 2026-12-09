@@ -7,13 +7,16 @@ import { showMessage } from '@/src/lib/confirm';
 import { api } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { Button, Card, ErrorMessage, Field, Screen } from '@/src/components/ui';
-import { colors } from '@/src/constants/theme';
+import type { ThemeColors } from '@/src/constants/theme';
+import { useColors } from '@/src/theme/theme-provider';
 import type { Employee } from '@/src/types/api';
 
 type Frequency = Employee['paymentFrequency'];
 
 export default function NewEmployeeScreen() {
   const { can } = useAuth();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const queryClient = useQueryClient();
   const banks = useQuery({ queryKey: ['banks'], queryFn: api.banks, enabled: can('bank.verify') });
   const [form, setForm] = useState({
@@ -145,16 +148,18 @@ export default function NewEmployeeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  intro: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  section: { gap: 14 },
-  sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  row: { alignItems: 'flex-end', flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  half: { flex: 1, minWidth: 110 },
-  frequency: { flexDirection: 'row', gap: 8 },
-  frequencyOption: { backgroundColor: colors.background, borderColor: colors.line, borderRadius: 10, borderWidth: 1, flex: 1, paddingVertical: 11 },
-  frequencySelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  frequencyText: { color: colors.muted, fontSize: 11, fontWeight: '800', textAlign: 'center', textTransform: 'capitalize' },
-  frequencyTextSelected: { color: colors.primaryDark },
-  hint: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    intro: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+    section: { gap: 14 },
+    sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '800' },
+    row: { alignItems: 'flex-end', flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    half: { flex: 1, minWidth: 110 },
+    frequency: { flexDirection: 'row', gap: 8 },
+    frequencyOption: { backgroundColor: colors.surfaceWarm, borderColor: colors.line, borderRadius: 999, borderWidth: 1, flex: 1, paddingVertical: 11 },
+    frequencySelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+    frequencyText: { color: colors.muted, fontSize: 11, fontWeight: '800', textAlign: 'center', textTransform: 'capitalize' },
+    frequencyTextSelected: { color: colors.primary },
+    hint: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  });
+}

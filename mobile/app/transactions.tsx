@@ -1,12 +1,13 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api, pageCount } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { TransactionRow } from '@/src/components/transaction-row';
 import { EmptyState, ErrorMessage } from '@/src/components/ui';
-import { colors } from '@/src/constants/theme';
+import type { ThemeColors } from '@/src/constants/theme';
+import { useColors } from '@/src/theme/theme-provider';
 import type { Transaction } from '@/src/types/api';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +25,8 @@ const FILTERS: Filter[] = [
 export default function TransactionsScreen() {
   const { can } = useAuth();
   const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [filter, setFilter] = useState<Filter>(FILTERS[0]);
 
   const query = useInfiniteQuery({
@@ -101,22 +104,24 @@ export default function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { backgroundColor: colors.background },
-  container: { gap: 10, padding: 20, paddingBottom: 44 },
-  header: { gap: 10, marginBottom: 4 },
-  filters: { gap: 8 },
-  chip: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
-  chipText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
-  chipTextActive: { color: colors.surface },
-  count: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  loader: { marginVertical: 24 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    list: { backgroundColor: colors.background },
+    container: { gap: 10, padding: 18, paddingBottom: 44 },
+    header: { gap: 10, marginBottom: 4 },
+    filters: { gap: 8 },
+    chip: {
+      backgroundColor: colors.surface,
+      borderColor: colors.line,
+      borderRadius: 999,
+      borderWidth: 1,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
+    chipTextActive: { color: colors.onDark },
+    count: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+    loader: { marginVertical: 24 },
+  });
+}
