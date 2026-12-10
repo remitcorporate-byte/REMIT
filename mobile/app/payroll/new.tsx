@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { api, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
+import { DatePickerField } from '@/src/components/date-picker';
 import { Button, Card, EmptyState, ErrorMessage, Field, HeroGradientCard, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { useColors } from '@/src/theme/theme-provider';
@@ -55,7 +56,7 @@ export default function NewPayrollScreen() {
         <Text style={styles.summaryAmount}>{formatNaira(total)}</Text>
         <Text style={styles.summaryMeta}>{selected.length} employees selected</Text>
       </HeroGradientCard>
-      <Field label="Scheduled date (YYYY-MM-DD)" onChangeText={setScheduledDate} placeholder="YYYY-MM-DD" value={scheduledDate} />
+      <DatePickerField label="Scheduled payday" onChange={setScheduledDate} value={scheduledDate} />
       {dateInvalid || dateInPast ? <ErrorMessage message={dateInvalid ? 'Enter a valid date.' : 'Choose today or a future date.'} /> : null}
       <Field label="Note (optional)" multiline onChangeText={setNote} placeholder="August monthly payroll" value={note} />
       <View style={styles.employeeHeader}>

@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, shadow, type ThemeColors } from '@/src/constants/theme';
+import { hapticLight } from '@/src/lib/haptics';
 import { labelFor } from '@/src/lib/labels';
 import { useColors } from '@/src/theme/theme-provider';
 
@@ -86,7 +87,10 @@ export function QuickActionCircle({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => {
+        hapticLight();
+        onPress();
+      }}
       style={({ pressed }) => [styles.quickAction, pressed && styles.buttonPressed]}>
       <View style={styles.quickActionCircle}>
         <MaterialIcons color={colors.ink} name={icon} size={22} />
@@ -161,7 +165,10 @@ export function Button({
   return (
     <Pressable
       disabled={disabled || loading}
-      onPress={onPress}
+      onPress={() => {
+        hapticLight();
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
@@ -191,6 +198,22 @@ export function EmptyState({ title, description }: { title: string; description:
     <Card style={styles.empty}>
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
+    </Card>
+  );
+}
+
+/** Lightweight skeleton placeholder card for smoother fintech loading states. */
+export function SkeletonCard({ lines = 2 }: { lines?: number }) {
+  const colors = useColors();
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ backgroundColor: colors.lineSoft, borderRadius: 6, height: 14, width: '42%' }} />
+      {Array.from({ length: lines }).map((_, idx) => (
+        <View
+          key={idx}
+          style={{ backgroundColor: colors.lineSoft, borderRadius: 6, height: 12, width: idx === lines - 1 ? '68%' : '92%' }}
+        />
+      ))}
     </Card>
   );
 }

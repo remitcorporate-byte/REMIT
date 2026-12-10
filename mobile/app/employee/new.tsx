@@ -6,6 +6,7 @@ import { showMessage } from '@/src/lib/confirm';
 
 import { api } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
+import { BankPicker } from '@/src/components/bank-picker';
 import { Button, Card, ErrorMessage, Field, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { useColors } from '@/src/theme/theme-provider';
@@ -122,12 +123,15 @@ export default function NewEmployeeScreen() {
 
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>Bank account</Text>
-        <Text style={styles.hint}>Enter the Paystack bank code. {banks.data?.length ? `${banks.data.length} Nigerian banks loaded.` : ''}</Text>
-        <View style={styles.row}>
-          <View style={styles.half}><Field label="Bank code" onChangeText={set('bankCode')} value={form.bankCode} /></View>
-          <View style={styles.half}><Button onPress={applyKnownBank} title="Find bank" variant="secondary" /></View>
-        </View>
-        <Field label="Bank name" onChangeText={set('bankName')} value={form.bankName} />
+        <Text style={styles.hint}>
+          {banks.data?.length ? `Pick from ${banks.data.length} Nigerian banks and verify account ownership.` : 'Loading Nigerian bank directory…'}
+        </Text>
+        <BankPicker
+          banks={banks.data || []}
+          onSelect={(bank) => setForm((current) => ({ ...current, bankName: bank.name, bankCode: bank.code, accountName: '' }))}
+          selectedCode={form.bankCode}
+          selectedName={form.bankName}
+        />
         <Field keyboardType="numeric" label="Account number" maxLength={10} onChangeText={set('accountNumber')} value={form.accountNumber} />
         {can('bank.verify') ? (
           <Button

@@ -17,6 +17,7 @@ import {
   PageHeading,
   QuickActionCircle,
   Screen,
+  SkeletonCard,
 } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { labelFor } from '@/src/lib/labels';
@@ -33,11 +34,38 @@ export default function DashboardScreen() {
     enabled: can('dashboard.read'),
   });
 
-  if (!can('dashboard.read')) {
+  if (user?.role === 'EMPLOYEE' || !can('dashboard.read')) {
     return (
       <Screen>
-        <PageHeading title={`Hi, ${user?.firstName}`} description="Your account has limited workspace access." />
-        <EmptyState title="No dashboard access" description="Your administrator has not enabled the dashboard for this account." />
+        <View style={styles.greetingBar}>
+          <BrandMark size={34} />
+          <View style={styles.greetingCopy}>
+            <Text style={styles.greetingText}>Hi, {user?.firstName}</Text>
+            {user?.companyName ? (
+              <View style={styles.companyPill}>
+                <Text numberOfLines={1} style={styles.companyPillText}>{user.companyName}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <HeroGradientCard>
+          <Text style={styles.balanceLabel}>Employee Portal</Text>
+          <Text style={[styles.balance, { fontSize: 26 }]}>{user?.firstName} {user?.lastName}</Text>
+          <View style={styles.balancePill}>
+            <Text style={styles.balancePillText}>{user?.email}</Text>
+          </View>
+        </HeroGradientCard>
+        <View style={styles.quickRow}>
+          <QuickActionCircle icon="notifications-none" label="Alerts" onPress={() => router.push('/notifications')} />
+          <QuickActionCircle icon="settings" label="Security" onPress={() => router.push('/settings' as never)} />
+          <QuickActionCircle icon="support-agent" label="Support" onPress={() => router.push('/support' as never)} />
+        </View>
+        <Card style={{ gap: 6 }}>
+          <Text style={styles.sectionTitle}>Payout alerts & security</Text>
+          <Text style={styles.rowMeta}>
+            You will receive instant alerts in Notifications whenever your salary is scheduled or disbursed by {user?.companyName || 'your employer'}.
+          </Text>
+        </Card>
       </Screen>
     );
   }
@@ -82,10 +110,10 @@ export default function DashboardScreen() {
 
       <ErrorMessage message={dashboard.error instanceof Error ? dashboard.error.message : null} />
       {dashboard.isLoading ? (
-        <Card style={styles.loading}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={styles.rowMeta}>Loading your workspace…</Text>
-        </Card>
+        <>
+          <SkeletonCard lines={2} />
+          <SkeletonCard lines={2} />
+        </>
       ) : null}
 
       {/* Signature Diagonal Navy -> Cobalt -> Emerald Balance Hero */}

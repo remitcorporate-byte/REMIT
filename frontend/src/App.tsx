@@ -83,7 +83,7 @@ function TenantApp() {
         setView('dashboard')
       }}>
         {user.company?.isActive === false ? <div role="alert" className="card" style={{ borderColor: '#c42b2b', color: '#8a1f1f', marginBottom: 16 }}>Your company account is suspended. Contact Paymeo support.</div> : null}
-        <CurrentPage />
+        {activeRoute.id === 'dashboard' ? <DashboardPage onNavigate={setView} /> : <CurrentPage />}
       </AppShell>
     </Suspense>
   )

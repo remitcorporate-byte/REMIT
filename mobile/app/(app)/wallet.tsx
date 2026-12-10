@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { api, formatNaira } from '@/src/api/client';
+import { api, dayBucketLabel, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { TransactionRow } from '@/src/components/transaction-row';
 import { Button, Card, EmptyState, ErrorMessage, Field, HeroGradientCard, Screen } from '@/src/components/ui';
@@ -213,7 +213,18 @@ export default function WalletScreen() {
           {!transactions.data?.length ? (
             <EmptyState title="No wallet activity" description="Deposits and payroll debits will appear here." />
           ) : (
-            transactions.data.slice(0, 5).map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} />)
+            (['Today', 'Yesterday', 'Earlier'] as const).map((bucket) => {
+              const rows = transactions.data.slice(0, 8).filter((t) => dayBucketLabel(t.createdAt) === bucket);
+              if (!rows.length) return null;
+              return (
+                <View key={bucket} style={{ gap: 8 }}>
+                  <Text style={styles.bucketLabel}>{bucket}</Text>
+                  {rows.map((transaction) => (
+                    <TransactionRow key={transaction.id} transaction={transaction} />
+                  ))}
+                </View>
+              );
+            })
           )}
         </View>
       ) : null}
@@ -254,6 +265,7 @@ function createStyles(colors: ThemeColors) {
     presetText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
     presetTextActive: { color: colors.primary },
     sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+    bucketLabel: { color: colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, marginTop: 4, textTransform: 'uppercase' },
     transactions: { gap: 10 },
     sectionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
     linkAction: { justifyContent: 'center', minHeight: 36 },

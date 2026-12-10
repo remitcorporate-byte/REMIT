@@ -84,6 +84,12 @@ export default function MoreScreen() {
         {can('transaction.read') ? (
           <MenuRow colors={colors} icon="receipt-long" label="Transactions" onPress={() => router.push('/transactions')} styles={styles} />
         ) : null}
+        {can('team.read') ? (
+          <MenuRow colors={colors} icon="groups" label="Team & access" onPress={() => router.push('/team' as never)} styles={styles} />
+        ) : null}
+        {can('audit.read') ? (
+          <MenuRow colors={colors} icon="history" label="Audit log" onPress={() => router.push('/audit' as never)} styles={styles} />
+        ) : null}
         <MenuRow colors={colors} icon="settings" label="Settings" onPress={() => router.push('/settings' as never)} styles={styles} />
         {can('support.read') ? <MenuRow colors={colors} icon="support-agent" label="Support" onPress={() => router.push('/support' as never)} styles={styles} /> : null}
       </Card>

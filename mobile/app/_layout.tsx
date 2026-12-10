@@ -32,6 +32,8 @@ function RootNavigator() {
         <Stack.Screen name="employee/[id]" options={{ title: 'Employee details' }} />
         <Stack.Screen name="transaction/[id]" options={{ title: 'Transaction details' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="team" options={{ title: 'Team & access' }} />
+        <Stack.Screen name="audit" options={{ title: 'Audit log' }} />
         <Stack.Screen name="support" options={{ title: 'Support' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Support ticket' }} />
       </Stack>

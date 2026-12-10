@@ -190,7 +190,23 @@ export const api = {
   supportTicket: (id: string) => request<ApiResponse<SupportTicket>>(`/support/tickets/${id}`).then((response) => response.data),
   createSupportTicket: (input: { category: SupportTicketCategory; priority: SupportTicketPriority; subject: string; message: string; payrollId?: string; transactionId?: string }) => request<ApiResponse<SupportTicket>>('/support/tickets', { method: 'POST', body: JSON.stringify(input) }).then((response) => response.data),
   replyToSupportTicket: (id: string, message: string) => request<ApiResponse<SupportTicket>>(`/support/tickets/${id}/messages`, { method: 'POST', body: JSON.stringify({ message }) }).then((response) => response.data),
+  team: () => request<ApiResponse<Array<{ id: string; firstName: string; lastName: string; email: string; role: string; isActive: boolean }>>>('/team').then((response) => response.data),
+  inviteTeamMember: (input: { firstName: string; lastName: string; email: string; role: 'ADMIN' | 'FINANCE' | 'VIEWER' }) =>
+    request<ApiResponse<{ user: { id: string }; temporaryPassword?: string }>>('/team/invite', { method: 'POST', body: JSON.stringify(input) }).then((response) => response.data),
+  deactivateTeamMember: (id: string) => request<ApiResponse<unknown>>(`/team/${id}`, { method: 'DELETE' }),
+  auditLog: () => request<ApiResponse<Array<{ id: string; action: string; entityType: string; entityId?: string | null; createdAt: string }>>>('/company/audit-log?limit=50').then((response) => response.data),
 };
+
+export function dayBucketLabel(value: string): 'Today' | 'Yesterday' | 'Earlier' {
+  const date = new Date(value);
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startYesterday = startToday - 86_400_000;
+  const ts = date.getTime();
+  if (ts >= startToday) return 'Today';
+  if (ts >= startYesterday) return 'Yesterday';
+  return 'Earlier';
+}
 
 export const formatNaira = (kobo = 0) =>
   new Intl.NumberFormat('en-NG', {
