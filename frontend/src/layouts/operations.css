@@ -13,6 +13,7 @@
 .theme-toggle-sidebar { display:flex; align-items:center; gap:.75rem; width:100%; margin:0 0 .85rem; padding:.68rem 1rem; border:1px solid rgba(255,255,255,.16); border-radius:.55rem; background:rgba(255,255,255,.05); color:#dbe7fa; font-size:.82rem; font-weight:650; text-align:left; transition:background .18s ease, color .18s ease, border-color .18s ease; }
 .theme-toggle-sidebar:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.28); color:white; }
 .operations-mobile-actions { display:flex; align-items:center; gap:.55rem; }
+.operations-mobile-actions > span { display:grid; width:2.35rem; height:2.35rem; place-items:center; border-radius:50%; background:var(--ops-navy); color:white; font-size:.68rem; font-weight:800; }
 
 :root[data-theme="dark"] .operations-shell { background:#07142b; color:#f1f6ff; }
 :root[data-theme="dark"] .operations-sidebar { border-right:1px solid #1a3159; }

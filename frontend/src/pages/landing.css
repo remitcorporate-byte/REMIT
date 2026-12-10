@@ -35,7 +35,7 @@
 .landing-button {
   display: inline-flex; min-height: 3.35rem; align-items: center; justify-content: center; gap: .7rem;
   border: 1px solid transparent !important; border-radius: .7rem; padding: 0 1.35rem;
-  font-size: .9rem; font-weight: 780; transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  font-size: .9rem; font-weight: 780; white-space: nowrap; transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .landing-button:hover { transform: translateY(-2px); }
 .landing-button-primary { background: var(--blue); color: white; box-shadow: 0 12px 30px rgba(4,97,229,.18); }

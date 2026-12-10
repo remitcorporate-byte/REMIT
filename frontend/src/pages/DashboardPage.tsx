@@ -200,7 +200,7 @@ export function DashboardPage({ onNavigate }: { onNavigate?: (view: View) => voi
                 <AreaChart data={trends} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
                   <CartesianGrid stroke={gridStroke} strokeDasharray="3 4" vertical={false} />
                   <XAxis dataKey="month" interval="preserveStartEnd" minTickGap={16} tick={{ fill: tickFill, fontSize: 10 }} axisLine={{ stroke: gridStroke }} tickLine={false} />
-                  <YAxis width={56} tickFormatter={(value) => `₦${Number(value) / 1000000}m`} tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis width={56} tickFormatter={(value) => `₦${(Number(value) / 100000000).toFixed(1).replace(/\.0$/, '')}m`} tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip
                     formatter={(value) => formatNaira(Number(value))}
                     contentStyle={isDark ? { backgroundColor: '#0d2042', borderColor: '#203a68', color: '#f1f6ff', borderRadius: 8 } : undefined}
