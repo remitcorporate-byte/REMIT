@@ -12,6 +12,7 @@ import config from '../config';
 import { hashToken } from '../auth/tokens';
 import { sendEmail } from '../services/email.service';
 import { verifyHashedCode } from '../auth/otp';
+import { getRolesWithPermission, roleHasPermission } from '../auth/permissions';
 
 
 const payrollInputSchema = z.object({
@@ -47,7 +48,7 @@ async function insufficientBalance(tx: DbTransaction, companyId: string, require
 const changedMeanwhile = () =>
   new AppError('This payroll was just changed by someone else. Refresh and check it before trying again.', 409);
 
-function payrollInclude() {
+function payrollInclude(includeEmployeeDetails = true) {
   return {
     createdBy: { select: { id: true, firstName: true, lastName: true, email: true } },
     approvedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -59,11 +60,10 @@ function payrollInclude() {
             id: true,
             firstName: true,
             lastName: true,
-            email: true,
+            ...(includeEmployeeDetails ? { email: true, salary: true } : {}),
             bankName: true,
             accountNumberLast4: true,
             accountName: true,
-            salary: true,
           },
         },
         transaction: {
@@ -255,7 +255,7 @@ export const approvePayroll = async (req: Request, res: Response, next: NextFunc
           companyId: req.user.companyId,
           id: { not: req.user.id },
           isActive: true,
-          role: { in: ['OWNER', 'ADMIN', 'FINANCE'] },
+          role: { in: getRolesWithPermission('payroll.approve') },
         },
       });
 
@@ -374,9 +374,10 @@ export const getPayroll = async (req: Request, res: Response, next: NextFunction
   try {
     if (!req.user?.companyId) throw new AppError('No company associated with this user', 400);
 
+    const includeEmployeeDetails = roleHasPermission(req.user.role, 'employee.read');
     const payroll = await prisma.payroll.findFirst({
       where: { id: req.params.id as string, companyId: req.user.companyId },
-      include: payrollInclude(),
+      include: payrollInclude(includeEmployeeDetails),
     });
 
     if (!payroll) throw new AppError('Payroll not found', 404);
@@ -509,25 +510,39 @@ export const exportPayroll = async (req: Request, res: Response, next: NextFunct
   try {
     if (!req.user?.companyId) throw new AppError('No company associated with this user', 400);
 
+    const includeEmployeeDetails = roleHasPermission(req.user.role, 'employee.read');
     const payroll = await prisma.payroll.findFirst({
       where: { id: req.params.id as string, companyId: req.user.companyId },
-      include: payrollInclude(),
+      include: payrollInclude(includeEmployeeDetails),
     });
     if (!payroll) throw new AppError('Payroll not found', 404);
 
-    const rows = [
-      ['Employee', 'Email', 'Bank', 'Account Last 4', 'Amount Kobo', 'Status', 'Reference', 'Transfer Id'],
-      ...payroll.payrollEmployees.map((row) => [
-        `${row.employee.firstName} ${row.employee.lastName}`,
-        row.employee.email,
-        row.employee.bankName,
-        row.employee.accountNumberLast4 || '',
-        row.amount,
-        row.status,
-        row.transaction?.paystackReference || '',
-        row.transaction?.paystackTransferId || '',
-      ]),
-    ];
+    const rows = includeEmployeeDetails
+      ? [
+          ['Employee', 'Email', 'Bank', 'Account Last 4', 'Amount Kobo', 'Status', 'Reference', 'Transfer Id'],
+          ...payroll.payrollEmployees.map((row) => [
+            `${row.employee.firstName} ${row.employee.lastName}`,
+            (row.employee as { email?: string }).email || '',
+            row.employee.bankName,
+            row.employee.accountNumberLast4 || '',
+            row.amount,
+            row.status,
+            row.transaction?.paystackReference || '',
+            row.transaction?.paystackTransferId || '',
+          ]),
+        ]
+      : [
+          ['Employee', 'Bank', 'Account Last 4', 'Amount Kobo', 'Status', 'Reference', 'Transfer Id'],
+          ...payroll.payrollEmployees.map((row) => [
+            `${row.employee.firstName} ${row.employee.lastName}`,
+            row.employee.bankName,
+            row.employee.accountNumberLast4 || '',
+            row.amount,
+            row.status,
+            row.transaction?.paystackReference || '',
+            row.transaction?.paystackTransferId || '',
+          ]),
+        ];
 
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="payroll-${payroll.id}.csv"`);

@@ -1,30 +1,56 @@
 import { prisma } from '../lib/prisma';
 import { Request, Response, NextFunction } from 'express';
+import { Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler';
 import { auditService } from '../services/audit.service';
-
-const teamRoles = ['ADMIN', 'FINANCE', 'VIEWER'] as const;
+import { getAssignableTeamRoles, roleHasPermission } from '../auth/permissions';
 
 const inviteSchema = z.object({
   email: z.string().email('Invalid email'),
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  role: z.enum(teamRoles),
+  role: z.nativeEnum(Role),
   password: z.string().min(8).optional(),
 });
 
 const updateRoleSchema = z.object({
-  role: z.enum(teamRoles),
+  role: z.nativeEnum(Role),
 });
 
-function assertOwner(req: Request) {
-  if (req.user?.role !== 'OWNER') {
-    throw new AppError('Only the company owner can manage team members', 403);
+export function assertCanManageTeam(actor: { role: Role; companyId: string | null } | undefined): asserts actor is { role: Role; companyId: string } {
+  if (!actor || !roleHasPermission(actor.role, 'team.manage')) {
+    throw new AppError('You do not have permission to manage team members', 403);
   }
-  if (!req.user.companyId) {
+  if (!actor.companyId) {
     throw new AppError('No company associated with this user', 400);
+  }
+}
+
+export function assertCanInviteRole(actorRole: Role, targetRole: Role): void {
+  const allowed = getAssignableTeamRoles(actorRole);
+  if (!allowed.includes(targetRole)) {
+    throw new AppError(`Your role cannot invite or assign ${targetRole}`, 403);
+  }
+}
+
+export function assertCanModifyTeamMember(
+  actor: { id: string; role: Role },
+  target: { id: string; role: Role },
+  nextRole?: Role
+): void {
+  if (!roleHasPermission(actor.role, 'team.manage')) {
+    throw new AppError('You do not have permission to manage team members', 403);
+  }
+  if (target.id === actor.id) {
+    throw new AppError('You cannot change or deactivate your own account', 403);
+  }
+  if (target.role === 'OWNER') {
+    throw new AppError('Owner account cannot be changed or deactivated here', 403);
+  }
+  if (nextRole !== undefined) {
+    assertCanInviteRole(actor.role, nextRole);
   }
 }
 
@@ -43,10 +69,21 @@ export const getTeam = async (req: Request, res: Response, next: NextFunction) =
         role: true,
         isActive: true,
         createdAt: true,
+        authSessions: {
+          orderBy: { lastUsedAt: 'desc' },
+          take: 1,
+          select: { lastUsedAt: true },
+        },
       },
     });
 
-    res.json({ success: true, data: users });
+    res.json({
+      success: true,
+      data: users.map(({ authSessions, ...user }) => ({
+        ...user,
+        lastActiveAt: authSessions[0]?.lastUsedAt ?? null,
+      })),
+    });
   } catch (error) {
     next(error);
   }
@@ -54,8 +91,9 @@ export const getTeam = async (req: Request, res: Response, next: NextFunction) =
 
 export const inviteTeamMember = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    assertOwner(req);
+    assertCanManageTeam(req.user);
     const body = inviteSchema.parse(req.body);
+    assertCanInviteRole(req.user.role, body.role);
 
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
     if (existing) throw new AppError('A user with this email already exists', 400);
@@ -70,7 +108,7 @@ export const inviteTeamMember = async (req: Request, res: Response, next: NextFu
         firstName: body.firstName,
         lastName: body.lastName,
         role: body.role,
-        companyId: req.user!.companyId!,
+        companyId: req.user.companyId,
       },
       select: {
         id: true,
@@ -84,8 +122,8 @@ export const inviteTeamMember = async (req: Request, res: Response, next: NextFu
     });
 
     await auditService.record({
-      companyId: req.user!.companyId!,
-      userId: req.user!.id,
+      companyId: req.user.companyId,
+      userId: req.user.id,
       action: 'TEAM_MEMBER_INVITED',
       entityType: 'User',
       entityId: user.id,
@@ -107,14 +145,15 @@ export const inviteTeamMember = async (req: Request, res: Response, next: NextFu
 
 export const updateTeamMemberRole = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    assertOwner(req);
+    assertCanManageTeam(req.user);
     const body = updateRoleSchema.parse(req.body);
 
     const target = await prisma.user.findFirst({
-      where: { id: req.params.id as string, companyId: req.user!.companyId! },
+      where: { id: req.params.id as string, companyId: req.user.companyId },
     });
     if (!target) throw new AppError('Team member not found', 404);
-    if (target.role === 'OWNER') throw new AppError('Owner role cannot be changed from team settings', 400);
+
+    assertCanModifyTeamMember({ id: req.user.id, role: req.user.role }, { id: target.id, role: target.role }, body.role);
 
     const user = await prisma.user.update({
       where: { id: target.id },
@@ -131,8 +170,8 @@ export const updateTeamMemberRole = async (req: Request, res: Response, next: Ne
     });
 
     await auditService.record({
-      companyId: req.user!.companyId!,
-      userId: req.user!.id,
+      companyId: req.user.companyId,
+      userId: req.user.id,
       action: 'TEAM_MEMBER_ROLE_UPDATED',
       entityType: 'User',
       entityId: user.id,
@@ -148,17 +187,14 @@ export const updateTeamMemberRole = async (req: Request, res: Response, next: Ne
 
 export const deactivateTeamMember = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    assertOwner(req);
-
-    if (req.params.id === req.user!.id) {
-      throw new AppError('Owner cannot deactivate their own account', 400);
-    }
+    assertCanManageTeam(req.user);
 
     const target = await prisma.user.findFirst({
-      where: { id: req.params.id as string, companyId: req.user!.companyId! },
+      where: { id: req.params.id as string, companyId: req.user.companyId },
     });
     if (!target) throw new AppError('Team member not found', 404);
-    if (target.role === 'OWNER') throw new AppError('Owner cannot be deactivated here', 400);
+
+    assertCanModifyTeamMember({ id: req.user.id, role: req.user.role }, { id: target.id, role: target.role });
 
     const user = await prisma.user.update({
       where: { id: target.id },
@@ -175,8 +211,8 @@ export const deactivateTeamMember = async (req: Request, res: Response, next: Ne
     });
 
     await auditService.record({
-      companyId: req.user!.companyId!,
-      userId: req.user!.id,
+      companyId: req.user.companyId,
+      userId: req.user.id,
       action: 'TEAM_MEMBER_DEACTIVATED',
       entityType: 'User',
       entityId: user.id,

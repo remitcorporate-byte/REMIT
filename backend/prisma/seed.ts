@@ -25,7 +25,7 @@ if (!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(dbUrl)) {
 const USERS: { key: string; firstName: string; lastName: string; email: string; role: Role }[] = [
   { key: 'owner', firstName: 'Adaeze', lastName: 'Okafor', email: 'owner@demo.paymeo.app', role: 'OWNER' },
   { key: 'admin', firstName: 'Ibrahim', lastName: 'Bello', email: 'admin@demo.paymeo.app', role: 'ADMIN' },
-  { key: 'finance', firstName: 'Tunde', lastName: 'Adeyemi', email: 'finance@demo.paymeo.app', role: 'FINANCE' },
+  { key: 'hr', firstName: 'Amaka', lastName: 'Nnadi', email: 'hr@demo.paymeo.app', role: 'HR' },
   { key: 'viewer', firstName: 'Ngozi', lastName: 'Eze', email: 'viewer@demo.paymeo.app', role: 'VIEWER' },
 ];
 
@@ -163,10 +163,10 @@ async function main() {
     const total = monthly.reduce((s, e) => s + e.salary, 0);
     const payroll = await prisma.payroll.create({
       data: {
-        companyId: company.id, createdById: users.finance.id, approvedById: users.owner.id,
+        companyId: company.id, createdById: users.hr.id, approvedById: users.admin.id,
         scheduledDate: date, submittedAt: date, approvedAt: date, processedDate: date,
         status: failIndex >= 0 ? 'FAILED' : 'COMPLETED', totalAmount: total, employeeCount: monthly.length,
-        failureReason: failIndex >= 0 ? '1 employee transfers failed' : null,
+        failureReason: failIndex >= 0 ? '1 employee transfer failed' : null,
         note: `${date.toLocaleString('en-NG', { month: 'long' })} salaries`, createdAt: date,
       },
     });
@@ -196,11 +196,11 @@ async function main() {
     }
   }
 
-  // Awaiting approval: created by Finance so Owner/Admin can approve it (no self-approval).
+  // Awaiting approval: created by HR so the Admin or Owner can approve it (no self-approval).
   const upcoming = daysFromNow(17);
   const pending = await prisma.payroll.create({
     data: {
-      companyId: company.id, createdById: users.finance.id, scheduledDate: upcoming, submittedAt: new Date(),
+      companyId: company.id, createdById: users.hr.id, scheduledDate: upcoming, submittedAt: new Date(),
       status: 'PENDING_APPROVAL', totalAmount: monthly.reduce((s, e) => s + e.salary, 0), employeeCount: monthly.length,
       note: `${upcoming.toLocaleString('en-NG', { month: 'long' })} salaries`,
     },
@@ -211,7 +211,7 @@ async function main() {
   const casual = employees.filter((e) => e.paymentFrequency !== 'MONTHLY');
   const draft = await prisma.payroll.create({
     data: {
-      companyId: company.id, createdById: users.finance.id, scheduledDate: daysFromNow(4), status: 'DRAFT',
+      companyId: company.id, createdById: users.hr.id, scheduledDate: daysFromNow(4), status: 'DRAFT',
       totalAmount: casual.reduce((s, e) => s + e.salary, 0), employeeCount: casual.length, note: 'Weekly & bi-weekly staff',
     },
   });
@@ -237,14 +237,14 @@ async function main() {
   const failedTx = await prisma.transaction.findFirst({ where: { companyId: company.id, type: 'PAYROLL_DEBIT', status: 'FAILED' } });
   const ticket = await prisma.supportTicket.create({
     data: {
-      reference: 'SUP-1001', companyId: company.id, createdById: users.finance.id, transactionId: failedTx?.id,
+      reference: 'SUP-1001', companyId: company.id, createdById: users.hr.id, transactionId: failedTx?.id,
       category: 'PAYMENT_FAILURE', priority: 'HIGH', status: 'WAITING_FOR_CUSTOMER',
       subject: 'Salary transfer rejected for one employee', lastMessageAt: daysFromNow(-2),
     },
   });
   await prisma.supportMessage.createMany({
     data: [
-      { ticketId: ticket.id, authorUserId: users.finance.id, senderType: 'CUSTOMER', body: "Last month's transfer to Aisha Mohammed was rejected. Funds came back to the wallet. What happened?", createdAt: daysFromNow(-4) },
+      { ticketId: ticket.id, authorUserId: users.hr.id, senderType: 'CUSTOMER', body: "Last month's transfer to Aisha Mohammed was rejected. Funds came back to the wallet. What happened?", createdAt: daysFromNow(-4) },
       { ticketId: ticket.id, senderType: 'SUPPORT', body: 'The receiving bank rejected the account number. Please re-verify the employee bank details and retry the payment.', createdAt: daysFromNow(-2) },
     ],
   });

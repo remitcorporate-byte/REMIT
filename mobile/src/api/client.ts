@@ -1,6 +1,8 @@
 import type {
   ApiResponse,
   AppNotification,
+  AssignableTeamRole,
+  AuditLog,
   Bank,
   BankVerification,
   Dashboard,
@@ -8,7 +10,9 @@ import type {
   Employee,
   Paginated,
   Payroll,
+  Stats,
   SystemStatus,
+  TeamMember,
   Transaction,
   User,
   Wallet,
@@ -127,6 +131,7 @@ export const api = {
 
   me: () => request<ApiResponse<User>>('/auth/me').then((response) => response.data),
   dashboard: () => request<ApiResponse<Dashboard>>('/company/dashboard').then((response) => response.data),
+  stats: () => request<ApiResponse<Stats>>('/company/stats').then((response) => response.data),
   employees: (search = '', includeInactive = false) =>
     request<Paginated<Employee>>(`/employees?limit=100${includeInactive ? '&includeInactive=true' : ''}${search ? `&search=${encodeURIComponent(search)}` : ''}`).then(
       (response) => response.data,
@@ -190,11 +195,14 @@ export const api = {
   supportTicket: (id: string) => request<ApiResponse<SupportTicket>>(`/support/tickets/${id}`).then((response) => response.data),
   createSupportTicket: (input: { category: SupportTicketCategory; priority: SupportTicketPriority; subject: string; message: string; payrollId?: string; transactionId?: string }) => request<ApiResponse<SupportTicket>>('/support/tickets', { method: 'POST', body: JSON.stringify(input) }).then((response) => response.data),
   replyToSupportTicket: (id: string, message: string) => request<ApiResponse<SupportTicket>>(`/support/tickets/${id}/messages`, { method: 'POST', body: JSON.stringify({ message }) }).then((response) => response.data),
-  team: () => request<ApiResponse<Array<{ id: string; firstName: string; lastName: string; email: string; role: string; isActive: boolean }>>>('/team').then((response) => response.data),
-  inviteTeamMember: (input: { firstName: string; lastName: string; email: string; role: 'ADMIN' | 'FINANCE' | 'VIEWER' }) =>
-    request<ApiResponse<{ user: { id: string }; temporaryPassword?: string }>>('/team/invite', { method: 'POST', body: JSON.stringify(input) }).then((response) => response.data),
-  deactivateTeamMember: (id: string) => request<ApiResponse<unknown>>(`/team/${id}`, { method: 'DELETE' }),
-  auditLog: () => request<ApiResponse<Array<{ id: string; action: string; entityType: string; entityId?: string | null; createdAt: string }>>>('/company/audit-log?limit=50').then((response) => response.data),
+  team: () => request<ApiResponse<TeamMember[]>>('/team').then((response) => response.data),
+  inviteTeamMember: (input: { firstName: string; lastName: string; email: string; role: AssignableTeamRole }) =>
+    request<ApiResponse<TeamMember>>('/team/invite', { method: 'POST', body: JSON.stringify(input) }).then((response) => response.data),
+  updateTeamMemberRole: (id: string, role: AssignableTeamRole) =>
+    request<ApiResponse<TeamMember>>(`/team/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }).then((response) => response.data),
+  deactivateTeamMember: (id: string) =>
+    request<ApiResponse<TeamMember>>(`/team/${id}/deactivate`, { method: 'PUT' }).then((response) => response.data),
+  auditLog: () => request<ApiResponse<AuditLog[]>>('/company/audit-log?limit=50').then((response) => response.data),
 };
 
 export function dayBucketLabel(value: string): 'Today' | 'Yesterday' | 'Earlier' {

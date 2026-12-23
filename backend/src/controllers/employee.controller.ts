@@ -1,3 +1,4 @@
+import { Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
@@ -7,6 +8,7 @@ import { getPaginationParams, paginatedResponse } from '../utils/formatters';
 import { getNextPaymentDate } from '../utils/dateHelpers';
 import { auditService } from '../services/audit.service';
 import { accountNumberLast4, decryptField, encryptField } from '../utils/crypto';
+import { roleHasPermission } from '../auth/permissions';
 
 
 const createEmployeeSchema = z.object({
@@ -62,8 +64,15 @@ async function confirmedAccountName(accountNumber: string, bankCode: string): Pr
   throw new AppError('Paystack could not find this bank account. Check the account number and bank.', 400);
 }
 
-function withDecryptedAccountNumber<T extends { accountNumber: string }>(employee: T) {
-  return { ...employee, accountNumber: decryptField(employee.accountNumber) };
+export function formatEmployeeAccountNumber<T extends { accountNumber: string; accountNumberLast4?: string | null }>(
+  employee: T,
+  role: Role
+): T {
+  if (roleHasPermission(role, 'employee.manage')) {
+    return { ...employee, accountNumber: decryptField(employee.accountNumber) };
+  }
+  const last4 = employee.accountNumberLast4 || accountNumberLast4(decryptField(employee.accountNumber));
+  return { ...employee, accountNumber: `******${last4}` };
 }
 
 // @desc    List Paystack banks
@@ -168,7 +177,7 @@ export const createEmployee = async (req: Request, res: Response, next: NextFunc
 
     res.status(201).json({
       success: true,
-      data: withDecryptedAccountNumber(employee),
+      data: formatEmployeeAccountNumber(employee, req.user.role),
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -217,7 +226,14 @@ export const getEmployees = async (req: Request, res: Response, next: NextFuncti
       prisma.employee.count({ where }),
     ]);
 
-    res.json(paginatedResponse(employees.map(withDecryptedAccountNumber), total, page, limit));
+    res.json(
+      paginatedResponse(
+        employees.map((employee) => formatEmployeeAccountNumber(employee, req.user!.role)),
+        total,
+        page,
+        limit
+      )
+    );
   } catch (error) {
     next(error);
   }
@@ -231,16 +247,19 @@ export const getEmployee = async (req: Request, res: Response, next: NextFunctio
       throw new AppError('No company associated with this user', 400);
     }
 
+    const canReadTransactions = roleHasPermission(req.user.role, 'transaction.read');
     const employee = await prisma.employee.findFirst({
       where: {
         id: req.params.id as string,
         companyId: req.user.companyId,
       },
       include: {
-        transactions: {
-          orderBy: { createdAt: 'desc' },
-          take: 10,
-        },
+        transactions: canReadTransactions
+          ? {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+            }
+          : false,
         payrollEmployees: {
           orderBy: { createdAt: 'desc' },
           take: 10,
@@ -257,7 +276,7 @@ export const getEmployee = async (req: Request, res: Response, next: NextFunctio
 
     res.json({
       success: true,
-      data: withDecryptedAccountNumber(employee),
+      data: formatEmployeeAccountNumber(employee, req.user.role),
     });
   } catch (error) {
     next(error);
@@ -335,7 +354,7 @@ export const updateEmployee = async (req: Request, res: Response, next: NextFunc
 
     res.json({
       success: true,
-      data: withDecryptedAccountNumber(employee),
+      data: formatEmployeeAccountNumber(employee, req.user.role),
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -391,6 +410,6 @@ export const reactivateEmployee = async (req: Request, res: Response, next: Next
     if (!employee) throw new AppError('Employee not found', 404);
     const updated = await prisma.employee.update({ where: { id: employee.id }, data: { isActive: true } });
     await auditService.record({ companyId: req.user.companyId, userId: req.user.id, action: 'EMPLOYEE_REACTIVATED', entityType: 'Employee', entityId: employee.id, metadata: { email: employee.email } });
-    res.json({ success: true, data: withDecryptedAccountNumber(updated) });
+    res.json({ success: true, data: formatEmployeeAccountNumber(updated, req.user.role) });
   } catch (error) { next(error); }
 };

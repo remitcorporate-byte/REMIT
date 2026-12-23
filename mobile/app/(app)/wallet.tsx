@@ -131,15 +131,15 @@ export default function WalletScreen() {
       {/* Signature Virtual Treasury Card */}
       <HeroGradientCard style={styles.heroCard}>
         <Text style={styles.balanceLabel}>Available to spend</Text>
-        <Text style={styles.balance}>{wallet.data ? formatNaira(wallet.data.availableBalance) : '—'}</Text>
+        <Text style={styles.balance}>{wallet.data ? formatNaira(wallet.data.availableBalance) : 'Loading...'}</Text>
         <View style={styles.balanceRow}>
           <View style={styles.metaPill}>
             <Text style={styles.metaLabel}>Balance</Text>
-            <Text style={styles.metaValue}>{wallet.data ? formatNaira(wallet.data.balance) : '—'}</Text>
+            <Text style={styles.metaValue}>{wallet.data ? formatNaira(wallet.data.balance) : '₦0'}</Text>
           </View>
           <View style={styles.metaPill}>
             <Text style={styles.metaLabel}>Reserved</Text>
-            <Text style={styles.metaValue}>{wallet.data ? formatNaira(wallet.data.reservedBalance) : '—'}</Text>
+            <Text style={styles.metaValue}>{wallet.data ? formatNaira(wallet.data.reservedBalance) : '₦0'}</Text>
           </View>
         </View>
       </HeroGradientCard>

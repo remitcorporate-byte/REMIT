@@ -11,7 +11,7 @@ datasource db {
 enum Role {
   OWNER
   ADMIN
-  FINANCE
+  HR
   VIEWER
   EMPLOYEE
 }
@@ -194,7 +194,7 @@ model User {
   password     String?
   firstName    String
   lastName     String
-  role         Role         @default(ADMIN)
+  role         Role         @default(VIEWER)
   authProvider AuthProvider @default(LOCAL)
   googleId     String?      @unique
   companyId    String?

@@ -1,6 +1,17 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { api, formatDate, formatNaira } from '../api'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../components/shadcn/alert-dialog'
+import { toast } from '../components/shadcn/sonner'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Field } from '../components/ui/Field'
@@ -11,20 +22,40 @@ import type { Employee } from '../types'
 import { Can } from '../auth/Can'
 import { labelFor } from '../labels'
 
-export function EmployeesPage() {
+export function EmployeesPage({ initialAddEmployee = 0 }: { initialAddEmployee?: number }) {
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Employee | null>(null)
+  const [deactivateTarget, setDeactivateTarget] = useState<Employee | null>(null)
   const employees = useLoad(() => api.employees(search), [search])
+
+  useEffect(() => {
+    if (initialAddEmployee > 0) {
+      setEditing(null)
+      setShowForm(true)
+    }
+  }, [initialAddEmployee])
+
+  const confirmDeactivate = async () => {
+    if (!deactivateTarget) return
+    try {
+      await api.deleteEmployee(deactivateTarget.id)
+      toast.success(`${deactivateTarget.firstName} ${deactivateTarget.lastName} has been deactivated.`)
+      setDeactivateTarget(null)
+      employees.reload()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not deactivate employee')
+    }
+  }
 
   return (
     <PageState loading={employees.loading} error={employees.error} onRetry={employees.reload}>
       <div className={`employee-workspace ${showForm || editing ? 'is-editing' : ''}`}>
-        <div className="employee-list-pane">
+        <div className="employee-list-pane min-w-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2">
               <Search size={18} className="text-slate-400" />
-              <input className="w-full bg-transparent outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees by name or email" />
+              <input className="w-full min-w-0 bg-transparent outline-none" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees by name or email" />
             </label>
             <Can permission="employee.manage">
               <button className="btn-primary" onClick={() => { setEditing(null); setShowForm(true) }}>
@@ -56,7 +87,7 @@ export function EmployeesPage() {
                     <small className="text-slate-500">{employee.email}</small>
                   </td>
                   <td className="whitespace-nowrap px-3 py-4">{employee.department || 'Unassigned'}</td>
-                  <td className="whitespace-nowrap px-3 py-4">{employee.bankName} ****{employee.accountNumber.slice(-4)}</td>
+                  <td className="whitespace-nowrap px-3 py-4">{employee.bankName} ****{employee.accountNumberLast4 || employee.accountNumber?.slice(-4) || '****'}</td>
                   <td className="whitespace-nowrap px-3 py-4 font-bold">{formatNaira(employee.salary)}</td>
                   <td className="whitespace-nowrap px-3 py-4 text-slate-600">{formatDate(employee.nextPaymentDate)}</td>
                   <Can permission="employee.manage">
@@ -65,11 +96,7 @@ export function EmployeesPage() {
                         <button className="btn-secondary" onClick={() => setEditing(employee)}>Edit</button>
                         <button
                           className="btn-secondary"
-                          onClick={() => {
-                            if (confirm(`Deactivate ${employee.firstName} ${employee.lastName}?`)) {
-                              api.deleteEmployee(employee.id).then(employees.reload)
-                            }
-                          }}
+                          onClick={() => setDeactivateTarget(employee)}
                         >
                           Deactivate
                         </button>
@@ -96,6 +123,28 @@ export function EmployeesPage() {
           />
         )}
       </div>
+
+      <AlertDialog
+        open={Boolean(deactivateTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeactivateTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deactivate employee?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deactivateTarget
+                ? `${deactivateTarget.firstName} ${deactivateTarget.lastName} will be removed from active payroll runs.`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmDeactivate()}>Deactivate</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageState>
   )
 }

@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma';
+import { getRolesWithPermission } from '../auth/permissions';
 
 type NotificationType =
   | 'PAYROLL_SCHEDULED'
@@ -37,18 +38,20 @@ class NotificationService {
     title: string;
     message: string;
   }) {
-    const admins = await prisma.user.findMany({
+    // Everyone who works with the money: owner, the approver, and HR who prepared it.
+    const moneyRoles = getRolesWithPermission('wallet.read');
+    const recipients = await prisma.user.findMany({
       where: {
         companyId: params.companyId,
-        role: 'ADMIN',
+        role: { in: moneyRoles },
         isActive: true,
       },
       select: { id: true },
     });
 
-    const notifications = admins.map((admin: { id: string }) => ({
+    const notifications = recipients.map((recipient: { id: string }) => ({
       companyId: params.companyId,
-      userId: admin.id,
+      userId: recipient.id,
       type: params.type,
       channel: 'IN_APP' as NotificationChannel,
       title: params.title,

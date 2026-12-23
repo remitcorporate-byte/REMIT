@@ -1,22 +1,29 @@
 import {
+  Activity,
   Bell,
   CalendarClock,
+  CheckCircle2,
   CreditCard,
-  LayoutDashboard,
-  Settings,
+  FileSpreadsheet,
+  Home,
   LifeBuoy,
+  Settings,
+  Shield,
   Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import type { Permission } from '../types'
+import type { Permission, TeamRole } from '../types'
 
 export type View =
   | 'dashboard'
+  | 'approvals'
   | 'employees'
   | 'wallet'
   | 'payrolls'
   | 'transactions'
+  | 'team'
+  | 'activity'
   | 'notifications'
   | 'support'
   | 'settings'
@@ -29,61 +36,67 @@ export type NavigationItem = {
   permission: Permission
 }
 
-export const appNavigation: NavigationItem[] = [
-  {
-    id: 'dashboard',
-    label: 'Dashboard',
-    headline: 'Your payroll operating picture',
-    icon: LayoutDashboard,
-    permission: 'dashboard.read',
-  },
-  {
-    id: 'employees',
-    label: 'Employees',
-    headline: 'Team records and salary data',
-    icon: Users,
-    permission: 'employee.read',
-  },
-  {
-    id: 'wallet',
-    label: 'Wallet',
-    headline: 'Fund and monitor payroll balance',
-    icon: Wallet,
-    permission: 'wallet.read',
-  },
-  {
-    id: 'payrolls',
-    label: 'Payroll',
-    headline: 'Schedule and control payroll runs',
-    icon: CalendarClock,
-    permission: 'payroll.read',
-  },
-  {
-    id: 'transactions',
-    label: 'Transactions',
-    headline: 'Audit every money movement',
-    icon: CreditCard,
-    permission: 'transaction.read',
-  },
-  {
-    id: 'notifications',
-    label: 'Alerts',
-    headline: 'Operational alerts',
-    icon: Bell,
-    permission: 'notification.read',
-  },
-  {
-    id: 'support',
-    label: 'Support',
-    headline: 'Get help and track resolutions',
-    icon: LifeBuoy,
-    permission: 'support.read',
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    headline: 'Company profile and API settings',
-    icon: Settings,
-    permission: 'company.read',
-  },
-]
+export type NavigateOptions = {
+  addEmployee?: boolean
+  preparePayroll?: boolean
+  payrollId?: string
+}
+
+export type NavigateFn = (view: View, opts?: NavigateOptions) => void
+
+const ROLE_NAVIGATION: Record<Exclude<TeamRole, 'EMPLOYEE'>, NavigationItem[]> = {
+  OWNER: [
+    { id: 'dashboard', label: 'Home', headline: 'Overview', icon: Home, permission: 'dashboard.read' },
+    { id: 'wallet', label: 'Money', headline: 'Money and wallet', icon: Wallet, permission: 'wallet.read' },
+    { id: 'employees', label: 'People', headline: 'Employee directory', icon: Users, permission: 'employee.read' },
+    { id: 'payrolls', label: 'Payroll', headline: 'Payroll runs', icon: CalendarClock, permission: 'payroll.read' },
+    { id: 'approvals', label: 'Approvals', headline: 'Payroll approvals', icon: CheckCircle2, permission: 'payroll.approve' },
+    { id: 'team', label: 'Team', headline: 'Team and access', icon: Shield, permission: 'team.read' },
+    { id: 'activity', label: 'Activity', headline: 'Workspace activity', icon: Activity, permission: 'audit.read' },
+    { id: 'support', label: 'Support', headline: 'Support centre', icon: LifeBuoy, permission: 'support.read' },
+    { id: 'settings', label: 'Settings', headline: 'Settings', icon: Settings, permission: 'company.read' },
+  ],
+  ADMIN: [
+    { id: 'dashboard', label: 'Home', headline: 'Approvals', icon: Home, permission: 'dashboard.read' },
+    { id: 'approvals', label: 'Approvals', headline: 'Payroll approvals', icon: CheckCircle2, permission: 'payroll.approve' },
+    { id: 'payrolls', label: 'Payroll', headline: 'Payroll runs', icon: CalendarClock, permission: 'payroll.read' },
+    { id: 'employees', label: 'People', headline: 'Employee directory', icon: Users, permission: 'employee.read' },
+    { id: 'transactions', label: 'Transactions', headline: 'Transactions', icon: CreditCard, permission: 'transaction.read' },
+    { id: 'activity', label: 'Activity', headline: 'Workspace activity', icon: Activity, permission: 'audit.read' },
+    { id: 'support', label: 'Support', headline: 'Support centre', icon: LifeBuoy, permission: 'support.read' },
+    { id: 'settings', label: 'Settings', headline: 'Settings', icon: Settings, permission: 'company.read' },
+  ],
+  HR: [
+    { id: 'dashboard', label: 'Home', headline: 'People and pay', icon: Home, permission: 'dashboard.read' },
+    { id: 'employees', label: 'Employees', headline: 'Employees', icon: Users, permission: 'employee.read' },
+    { id: 'payrolls', label: 'Payroll', headline: 'Payroll runs', icon: CalendarClock, permission: 'payroll.read' },
+    { id: 'wallet', label: 'Wallet', headline: 'Wallet and funding', icon: Wallet, permission: 'wallet.read' },
+    { id: 'transactions', label: 'Transactions', headline: 'Transactions', icon: CreditCard, permission: 'transaction.read' },
+    { id: 'support', label: 'Support', headline: 'Support centre', icon: LifeBuoy, permission: 'support.read' },
+    { id: 'settings', label: 'Settings', headline: 'Settings', icon: Settings, permission: 'company.read' },
+  ],
+  VIEWER: [
+    { id: 'dashboard', label: 'Home', headline: 'Reports', icon: Home, permission: 'dashboard.read' },
+    { id: 'payrolls', label: 'Payroll history', headline: 'Payroll history', icon: FileSpreadsheet, permission: 'payroll.read' },
+    { id: 'transactions', label: 'Transactions', headline: 'Transactions', icon: CreditCard, permission: 'transaction.read' },
+    { id: 'support', label: 'Support', headline: 'Support tickets', icon: LifeBuoy, permission: 'support.read' },
+    { id: 'settings', label: 'Settings', headline: 'Settings', icon: Settings, permission: 'company.read' },
+  ],
+}
+
+export const notificationsNavItem: NavigationItem = {
+  id: 'notifications',
+  label: 'Alerts',
+  headline: 'Notifications',
+  icon: Bell,
+  permission: 'notification.read',
+}
+
+export function getNavigationForRole(
+  role: TeamRole | undefined,
+  can: (permission: Permission) => boolean,
+): NavigationItem[] {
+  if (!role || role === 'EMPLOYEE') return []
+  const items = ROLE_NAVIGATION[role] || ROLE_NAVIGATION.VIEWER
+  return items.filter((item) => can(item.permission))
+}

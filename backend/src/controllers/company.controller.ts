@@ -3,7 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler';
 import { payrollQueue } from '../queues/payroll.queue';
-
+import { roleHasPermission } from '../auth/permissions';
 
 const updateCompanySchema = z.object({
   name: z.string().min(1).optional(),
@@ -20,10 +20,12 @@ export const getCompany = async (req: Request, res: Response, next: NextFunction
       throw new AppError('No company associated with this user', 400);
     }
 
+    const canReadWallet = roleHasPermission(req.user.role, 'wallet.read');
+
     const company = await prisma.company.findUnique({
       where: { id: req.user.companyId },
       include: {
-        wallet: { select: { id: true, balance: true, reservedBalance: true, currency: true } },
+        wallet: canReadWallet ? { select: { id: true, balance: true, reservedBalance: true, currency: true } } : false,
         _count: {
           select: {
             employees: { where: { isActive: true } },
@@ -39,7 +41,10 @@ export const getCompany = async (req: Request, res: Response, next: NextFunction
 
     res.json({
       success: true,
-      data: company,
+      data: {
+        ...company,
+        wallet: canReadWallet ? (company as any).wallet ?? null : null,
+      },
     });
   } catch (error) {
     next(error);
@@ -93,16 +98,20 @@ export const getDashboard = async (req: Request, res: Response, next: NextFuncti
     }
 
     const companyId = req.user.companyId;
+    const canReadWallet = roleHasPermission(req.user.role, 'wallet.read');
+    const canReadTransactions = roleHasPermission(req.user.role, 'transaction.read');
 
     const [employeeCount, wallet, payrollCount, pendingApprovalCount, upcomingPayrolls, pendingApprovalPayrolls, recentTransactions] =
       await Promise.all([
         prisma.employee.count({
           where: { companyId, isActive: true },
         }),
-        prisma.wallet.findUnique({
-          where: { companyId },
-          select: { balance: true, reservedBalance: true, currency: true },
-        }),
+        canReadWallet
+          ? prisma.wallet.findUnique({
+              where: { companyId },
+              select: { balance: true, reservedBalance: true, currency: true },
+            })
+          : Promise.resolve(null),
         prisma.payroll.count({ where: { companyId } }),
         prisma.payroll.count({ where: { companyId, status: 'PENDING_APPROVAL' } }),
         prisma.payroll.findMany({
@@ -113,22 +122,30 @@ export const getDashboard = async (req: Request, res: Response, next: NextFuncti
           },
           orderBy: { scheduledDate: 'asc' },
           take: 5,
-        }),
-        prisma.payroll.findMany({
-          where: { companyId, status: 'PENDING_APPROVAL', scheduledDate: { gte: new Date() } },
-          orderBy: { scheduledDate: 'asc' },
-          take: 3,
-        }),
-        prisma.transaction.findMany({
-          where: { companyId },
-          orderBy: { createdAt: 'desc' },
-          take: 10,
           include: {
-            employee: {
-              select: { firstName: true, lastName: true },
-            },
+            createdBy: { select: { id: true, firstName: true, lastName: true, email: true } },
           },
         }),
+        prisma.payroll.findMany({
+          where: { companyId, status: 'PENDING_APPROVAL' },
+          orderBy: { scheduledDate: 'asc' },
+          take: 10,
+          include: {
+            createdBy: { select: { id: true, firstName: true, lastName: true, email: true } },
+          },
+        }),
+        canReadTransactions
+          ? prisma.transaction.findMany({
+              where: { companyId },
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                employee: {
+                  select: { firstName: true, lastName: true },
+                },
+              },
+            })
+          : Promise.resolve(null),
       ]);
 
     res.json({
@@ -137,9 +154,9 @@ export const getDashboard = async (req: Request, res: Response, next: NextFuncti
         employeeCount,
         payrollCount,
         pendingApprovalCount,
-        walletBalance: wallet?.balance || 0,
-        reservedBalance: wallet?.reservedBalance || 0,
-        availableBalance: wallet ? wallet.balance - wallet.reservedBalance : 0,
+        walletBalance: canReadWallet ? (wallet?.balance ?? 0) : null,
+        reservedBalance: canReadWallet ? (wallet?.reservedBalance ?? 0) : null,
+        availableBalance: canReadWallet ? (wallet ? wallet.balance - wallet.reservedBalance : 0) : null,
         currency: wallet?.currency || 'NGN',
         upcomingPayrolls,
         pendingApprovalPayrolls,
@@ -150,6 +167,7 @@ export const getDashboard = async (req: Request, res: Response, next: NextFuncti
     next(error);
   }
 };
+
 // @desc    Get advanced analytics
 // @route   GET /api/v1/company/stats
 export const getAdvancedStats = async (req: Request, res: Response, next: NextFunction) => {
@@ -158,55 +176,75 @@ export const getAdvancedStats = async (req: Request, res: Response, next: NextFu
       throw new AppError('No company associated with this user', 400);
     }
     const companyId = req.user.companyId;
+    const canReadWallet = roleHasPermission(req.user.role, 'wallet.read');
+    const canReadTransactions = roleHasPermission(req.user.role, 'transaction.read');
+    const canReadEmployees = roleHasPermission(req.user.role, 'employee.read');
 
-    const [wallet, transactions, employees] = await Promise.all([
-      prisma.wallet.findUnique({
-        where: { companyId },
-        select: { balance: true, reservedBalance: true }
-      }),
-      prisma.transaction.findMany({
-        where: { companyId, status: 'SUCCESS' },
-        select: { type: true, amount: true, createdAt: true }
-      }),
-      prisma.employee.findMany({
-        where: { companyId, isActive: true },
-        select: { department: true, salary: true }
-      })
+    const [wallet, transactions, employees, employeeCount] = await Promise.all([
+      canReadWallet
+        ? prisma.wallet.findUnique({
+            where: { companyId },
+            select: { balance: true, reservedBalance: true },
+          })
+        : Promise.resolve(null),
+      canReadTransactions
+        ? prisma.transaction.findMany({
+            where: { companyId, status: 'SUCCESS' },
+            select: { type: true, amount: true, createdAt: true },
+          })
+        : Promise.resolve(null),
+      canReadEmployees
+        ? prisma.employee.findMany({
+            where: { companyId, isActive: true },
+            select: { department: true, salary: true },
+          })
+        : Promise.resolve(null),
+      canReadEmployees
+        ? Promise.resolve(null)
+        : prisma.employee.count({ where: { companyId, isActive: true } }),
     ]);
 
     // Financial Metrics
     const totalDeposited = transactions
-      .filter((t: any) => t.type === 'DEPOSIT')
-      .reduce((sum: number, t: any) => sum + t.amount, 0);
+      ? transactions.filter((t) => t.type === 'DEPOSIT').reduce((sum, t) => sum + t.amount, 0)
+      : null;
     const totalPaidOut = transactions
-      .filter((t: any) => t.type === 'PAYROLL_DEBIT')
-      .reduce((sum: number, t: any) => sum + t.amount, 0);
+      ? transactions.filter((t) => t.type === 'PAYROLL_DEBIT').reduce((sum, t) => sum + t.amount, 0)
+      : null;
 
     // Employee Analytics
-    const depts: Record<string, { count: number; payroll: number }> = {};
-    employees.forEach((emp: any) => {
-      const dept = emp.department || 'Unassigned';
-      if (!depts[dept]) depts[dept] = { count: 0, payroll: 0 };
-      depts[dept].count++;
-      depts[dept].payroll += emp.salary;
-    });
-
-    // Monthly Trends (Last 6 months)
-    const monthlyStats: Record<string, { month: string; deposits: number; payroll: number }> = {};
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      monthlyStats[key] = { month: key, deposits: 0, payroll: 0 };
+    let departmentDistribution: Record<string, { count: number; payroll: number }> | null = null;
+    if (employees) {
+      const depts: Record<string, { count: number; payroll: number }> = {};
+      employees.forEach((emp) => {
+        const dept = emp.department || 'Unassigned';
+        if (!depts[dept]) depts[dept] = { count: 0, payroll: 0 };
+        depts[dept].count++;
+        depts[dept].payroll += emp.salary;
+      });
+      departmentDistribution = depts;
     }
 
-    transactions.forEach((t: any) => {
-      const monthKey = t.createdAt.toISOString().slice(0, 7);
-      if (monthlyStats[monthKey]) {
-        if (t.type === 'DEPOSIT') monthlyStats[monthKey].deposits += t.amount;
-        if (t.type === 'PAYROLL_DEBIT') monthlyStats[monthKey].payroll += t.amount;
+    // Monthly Trends (Last 6 months)
+    let trends: Array<{ month: string; deposits: number; payroll: number }> | null = null;
+    if (transactions) {
+      const monthlyStats: Record<string, { month: string; deposits: number; payroll: number }> = {};
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date();
+        d.setMonth(d.getMonth() - i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        monthlyStats[key] = { month: key, deposits: 0, payroll: 0 };
       }
-    });
+
+      transactions.forEach((t) => {
+        const monthKey = t.createdAt.toISOString().slice(0, 7);
+        if (monthlyStats[monthKey]) {
+          if (t.type === 'DEPOSIT') monthlyStats[monthKey].deposits += t.amount;
+          if (t.type === 'PAYROLL_DEBIT') monthlyStats[monthKey].payroll += t.amount;
+        }
+      });
+      trends = Object.values(monthlyStats);
+    }
 
     res.json({
       success: true,
@@ -214,15 +252,15 @@ export const getAdvancedStats = async (req: Request, res: Response, next: NextFu
         financials: {
           totalDeposited,
           totalPaidOut,
-          currentBalance: wallet?.balance || 0,
-          reservedBalance: wallet?.reservedBalance || 0,
-          availableBalance: wallet ? wallet.balance - wallet.reservedBalance : 0
+          currentBalance: canReadWallet ? (wallet?.balance ?? 0) : null,
+          reservedBalance: canReadWallet ? (wallet?.reservedBalance ?? 0) : null,
+          availableBalance: canReadWallet ? (wallet ? wallet.balance - wallet.reservedBalance : 0) : null,
         },
         employees: {
-          total: employees.length,
-          departmentDistribution: depts
+          total: employees ? employees.length : (employeeCount ?? 0),
+          departmentDistribution,
         },
-        trends: Object.values(monthlyStats)
+        trends,
       },
     });
   } catch (error) {
