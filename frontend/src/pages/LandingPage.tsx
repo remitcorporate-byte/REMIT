@@ -28,6 +28,12 @@ const audit = [
   ['4 transfers confirmed', '09:43'],
 ]
 
+const paystackSteps = [
+  ['Money in', 'Your company funds its wallet on Paystack checkout, by card, bank transfer or USSD. Card details stay with Paystack.'],
+  ['Accounts checked', 'Paystack looks up the name on each bank account, so you can see who you are about to pay.'],
+  ['Salaries out', 'Every salary leaves as its own Paystack transfer, with a reference you can trace to its final status.'],
+]
+
 function Brand() {
   return <span className="lp-brand"><img src="/paymeo-mark.svg" alt="" width={28} height={28} />Paymeo</span>
 }
@@ -139,7 +145,7 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
     document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })
   }
 
-  const links = [['product', 'Product'], ['how-it-works', 'How it works'], ['security', 'Security']]
+  const links = [['product', 'Product'], ['how-it-works', 'How it works'], ['paystack', 'Paystack'], ['security', 'Security']]
 
   return (
     <div className="landing" ref={root}>
@@ -172,6 +178,7 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
             <button className="lp-pill" onClick={() => onAuth('register')}>Get started</button>
             <button className="lp-link" onClick={() => goTo('how-it-works')}>See how it works <ChevronRight size={18} /></button>
           </div>
+          <button className="lp-paid-by" onClick={() => goTo('paystack')}>Payments run on <strong>Paystack</strong></button>
           <div className="lp-window-wrap" aria-hidden="true">
             <div className="lp-window">
               <aside><Brand />{['Home', 'Approvals', 'Money', 'People', 'Payroll', 'Activity'].map((item, index) => <span key={item} className={index === 0 ? 'is-active' : ''}>{item}</span>)}</aside>
@@ -202,6 +209,15 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
             </div>
             <ProductStage />
           </div>
+        </section>
+
+        <section className="lp-paystack" id="paystack">
+          <div className="lp-paystack-art"><Photo name="paystack" width={1344} height={756} sizes="max(100vw, 178vh)" /></div>
+          <div className="lp-paystack-copy">
+            <h2 data-rise>Every naira moves{' '}<br />on Paystack.</h2>
+            <p data-rise>Paymeo runs the payroll. Paystack collects the money and sends the salaries.</p>
+          </div>
+          <ol>{paystackSteps.map(([title, body]) => <li key={title}><i aria-hidden="true" /><h3>{title}</h3><p>{body}</p></li>)}</ol>
         </section>
 
         <section className="lp-statement">
@@ -250,7 +266,7 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
         </section>
 
         <section className="lp-roles">
-          <h2 data-rise>Everyone sees only<br />what they should.</h2>
+          <h2 data-rise>Everyone sees only{' '}<br />what they should.</h2>
           <p data-rise>HR prepares the payroll. An admin approves it.</p>
           <div className="lp-table" tabIndex={0} role="region" aria-label="Permissions by role">
             <table>
@@ -269,7 +285,7 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
         <section className="lp-close">
           <Photo name="closing" width={1344} height={756} sizes="max(100vw, 178vh)" />
           <div className="lp-close-copy">
-            <h2>Make the next payday<br />the easy one.</h2>
+            <h2>Make the next payday{' '}<br />the easy one.</h2>
             <div className="lp-actions">
               <button className="lp-pill" onClick={() => onAuth('register')}>Get started</button>
               <button className="lp-link" onClick={() => onAuth('login')}>Sign in <ChevronRight size={18} /></button>

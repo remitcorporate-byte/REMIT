@@ -108,6 +108,22 @@
 .stage-approval > div { display: flex; gap: .35rem; margin-top: .8rem; }
 .stage-approval > div span { display: grid; width: 38px; height: 46px; place-items: center; border-radius: 10px; background: var(--lp-soft); font-size: 1.2rem; font-weight: 700; }
 
+/* Paystack */
+.landing .lp-paid-by { min-height: 44px; margin-top: .6rem; padding: 0 .75rem; color: var(--lp-muted); font-size: .95rem; font-weight: 550; }
+.landing .lp-paid-by strong { color: var(--lp-ink); font-weight: 720; }
+.lp-paid-by:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lp-paystack { position: relative; display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; justify-content: space-between; gap: clamp(16rem, 40vh, 26rem); overflow: hidden; background: #071633; padding: clamp(5rem, 12vh, 8rem) 1.25rem clamp(2.5rem, 7vh, 4.5rem); color: #fff; }
+.lp-paystack-art { position: absolute; inset: 13% 0 0; overflow: hidden; }
+.lp-paystack-art::after { position: absolute; inset: 0; background: linear-gradient(180deg, #071633 6%, rgba(7, 22, 51, 0) 34%, rgba(7, 22, 51, 0) 58%, rgba(7, 22, 51, .94) 84%); content: ""; }
+.lp-paystack-art img { width: 100%; height: 100%; object-fit: cover; }
+.lp-paystack-copy { position: relative; text-align: center; }
+.lp-paystack h2 { font-size: clamp(2.4rem, 5.6vw, 4.6rem); }
+.lp-paystack-copy p { max-width: 40ch; margin: 1.2rem auto 0; color: #c3d3ee; font-size: clamp(1.08rem, 1.7vw, 1.35rem); line-height: 1.45; text-wrap: balance; }
+.lp-paystack ol { position: relative; display: grid; width: 100%; max-width: 1080px; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin: 0 auto; padding: 0; list-style: none; }
+.lp-paystack li i { display: block; height: 2px; margin-bottom: 1.2rem; background: linear-gradient(90deg, #4d91ff, #4be3b0); transform-origin: left; }
+.lp-paystack h3 { font-size: 1.35rem; font-weight: 680; letter-spacing: -.025em; }
+.lp-paystack li p { margin-top: .5rem; color: #c3d3ee; font-size: 1.02rem; line-height: 1.5; }
+
 /* Statement */
 .lp-statement { background: var(--lp-bg); }
 .lp-statement-sticky { position: relative; display: grid; min-height: 100vh; min-height: 100svh; overflow: hidden; align-items: end; }
@@ -198,6 +214,11 @@
   .lp-chapters p { margin-top: .6rem; }
   .stage { max-width: 440px; }
   .stage-rail { height: 24px; }
+  .lp-paystack ol { grid-template-columns: 1fr; gap: 1.6rem; }
+  .lp-paystack { gap: 17rem; }
+  .lp-paystack-art { top: 6rem; bottom: auto; height: 44rem; }
+  .lp-paystack-art::after { background: linear-gradient(180deg, #071633 22%, rgba(7, 22, 51, 0) 48%, rgba(7, 22, 51, 0) 66%, #071633 96%); }
+  .lp-paystack li i { margin-bottom: .9rem; }
   .lp-bento article { min-height: 340px; grid-column: span 6; }
   .lp-bento .lp-tile-image { min-height: 480px; }
 }
@@ -231,7 +252,7 @@
   .has-motion .stage-approval { padding: 1rem; }
 }
 @media (max-width: 360px) {
-  .lp-roles h2 br, .lp-close h2 br { display: none; }
+  .lp-roles h2 br, .lp-close h2 br, .lp-paystack h2 br { display: none; }
   .landing .lp-pill.is-small { display: none; }
   .stage-approval > div { gap: .25rem; }
   .stage-approval > div span { width: 32px; height: 40px; }
