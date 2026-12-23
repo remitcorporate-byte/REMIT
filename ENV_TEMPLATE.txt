@@ -46,6 +46,9 @@ PAYSTACK_SECRET_KEY=sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 PAYSTACK_PUBLIC_KEY=pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 PAYSTACK_BASE_URL=https://api.paystack.co
 USE_PAYSTACK_MOCK=false
+PAYSTACK_TIMEOUT_MS=30000
+# Set aside per salary for Paystack's transfer fee when checking its balance (kobo)
+PAYSTACK_TRANSFER_FEE_ALLOWANCE_KOBO=10000
 
 # ======================
 # EMAIL (Resend)

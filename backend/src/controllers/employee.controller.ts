@@ -17,7 +17,7 @@ const createEmployeeSchema = z.object({
   bankName: z.string().min(1, 'Bank name is required'),
   bankCode: z.string().min(1, 'Bank code is required'),
   accountNumber: z.string().min(10, 'Account number must be at least 10 digits'),
-  salary: z.number().positive('Salary must be positive'), // in kobo
+  salary: z.number().int('Salary must be a whole number of kobo').positive('Salary must be positive'), // in kobo
   paymentFrequency: z.enum(['WEEKLY', 'BIWEEKLY', 'MONTHLY']).default('MONTHLY'),
   nextPaymentDate: z.string().datetime().optional(),
   department: z.string().optional(),
@@ -32,7 +32,7 @@ const updateEmployeeSchema = z.object({
   bankName: z.string().min(1).optional(),
   bankCode: z.string().min(1).optional(),
   accountNumber: z.string().min(10).optional(),
-  salary: z.number().positive().optional(),
+  salary: z.number().int('Salary must be a whole number of kobo').positive().optional(),
   paymentFrequency: z.enum(['WEEKLY', 'BIWEEKLY', 'MONTHLY']).optional(),
   nextPaymentDate: z.string().datetime().optional(),
   department: z.string().optional(),
@@ -43,6 +43,24 @@ const verifyBankSchema = z.object({
   bankCode: z.string().min(1, 'Bank code is required'),
   accountNumber: z.string().min(10, 'Account number must be at least 10 digits'),
 });
+
+/**
+ * The account name must come from Paystack. Saving a typed name when the check
+ * fails would let a mistyped number receive someone's salary.
+ */
+async function confirmedAccountName(accountNumber: string, bankCode: string): Promise<string> {
+  try {
+    const verification = await paystackService.verifyBankAccount(accountNumber, bankCode);
+    const name = verification?.data?.account_name;
+    if (name) return name;
+  } catch (error) {
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    if (!status || status >= 500 || status === 401 || status === 403 || status === 429) {
+      throw new AppError('Paystack could not check this bank account right now. Nothing was saved. Please try again shortly.', 503);
+    }
+  }
+  throw new AppError('Paystack could not find this bank account. Check the account number and bank.', 400);
+}
 
 function withDecryptedAccountNumber<T extends { accountNumber: string }>(employee: T) {
   return { ...employee, accountNumber: decryptField(employee.accountNumber) };
@@ -99,17 +117,7 @@ export const createEmployee = async (req: Request, res: Response, next: NextFunc
     }
 
     // Verify bank account with Paystack
-    let accountName = '';
-    try {
-      const verification = await paystackService.verifyBankAccount(
-        body.accountNumber,
-        body.bankCode
-      );
-      accountName = verification.data.account_name;
-    } catch {
-      // Use provided info if Paystack verification fails in dev
-      accountName = `${body.firstName} ${body.lastName}`;
-    }
+    const accountName = await confirmedAccountName(body.accountNumber, body.bankCode);
 
     // Create Paystack transfer recipient
     let paystackRecipientCode: string | undefined;
@@ -277,16 +285,15 @@ export const updateEmployee = async (req: Request, res: Response, next: NextFunc
     let paystackRecipientCode = existing.paystackRecipientCode;
     let accountName = existing.accountName;
 
-    if (body.accountNumber || body.bankCode) {
-      const accNum = body.accountNumber || decryptField(existing.accountNumber);
-      const bankCd = body.bankCode || existing.bankCode;
+    const currentAccountNumber = decryptField(existing.accountNumber);
+    const accNum = body.accountNumber || currentAccountNumber;
+    const bankCd = body.bankCode || existing.bankCode;
 
-      try {
-        const verification = await paystackService.verifyBankAccount(accNum, bankCd);
-        accountName = verification.data.account_name;
-      } catch {
-        accountName = `${body.firstName || existing.firstName} ${body.lastName || existing.lastName}`;
-      }
+    if (accNum !== currentAccountNumber || bankCd !== existing.bankCode) {
+      accountName = await confirmedAccountName(accNum, bankCd);
+      // The old recipient still points at the old account. Drop it now; payroll
+      // creates a new one from the saved details if Paystack is unavailable here.
+      paystackRecipientCode = null;
 
       try {
         const recipient = await paystackService.createTransferRecipient({
@@ -296,7 +303,7 @@ export const updateEmployee = async (req: Request, res: Response, next: NextFunc
         });
         paystackRecipientCode = recipient.data.recipient_code;
       } catch {
-        // Keep existing recipient code
+        // Left empty on purpose: payroll creates it before sending.
       }
     }
 

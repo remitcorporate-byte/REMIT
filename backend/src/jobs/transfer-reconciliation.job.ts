@@ -14,9 +14,10 @@ const reconciliationInclude = {
   },
 } satisfies Prisma.TransactionInclude;
 
-type ReconciliationTransaction = Prisma.TransactionGetPayload<{
-  include: typeof reconciliationInclude;
-}>;
+type ReconciliationTransaction = Prisma.Result<typeof prisma.transaction, { include: typeof reconciliationInclude }, 'findFirstOrThrow'>;
+
+/** Earlier checks, at least five minutes apart, before a missing transfer counts as never sent. */
+const NOT_FOUND_LIMIT = 3;
 
 type ConclusiveTransferStatus = 'SUCCESS' | 'FAILED' | 'REVERSED';
 
@@ -316,7 +317,7 @@ export async function reconcilePendingTransfers(options?: {
       await releaseClaim(
         transaction.id,
         providerStatus && providerStatus !== 'pending'
-          ? `Unsupported provider status: ${providerStatus}`
+          ? providerStatus === 'otp' ? 'Paystack is holding this transfer for a one-time code' : `Unsupported provider status: ${providerStatus}`
           : undefined
       );
       result.pending++;
@@ -328,7 +329,12 @@ export async function reconcilePendingTransfers(options?: {
           : undefined;
       // Paystack may not have indexed a just-created transfer yet. Keep the
       // deterministic reference pending so the next pass can safely retry.
-      if (providerStatus === 404) {
+      if (providerStatus === 404 && !transaction.paystackTransferId && transaction.reconciliationAttempt >= NOT_FOUND_LIMIT) {
+        // Several checks later Paystack still has no such transfer, so the request
+        // never arrived. Return the money. A retry keeps the same reference, so
+        // Paystack refuses it if the first one somehow exists.
+        if (await settleTransfer(transaction, 'FAILED')) result.failed++;
+      } else if (providerStatus === 404) {
         await releaseClaim(transaction.id);
         result.pending++;
       } else {

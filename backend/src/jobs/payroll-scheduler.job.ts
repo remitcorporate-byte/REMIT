@@ -112,7 +112,9 @@ export async function processDuePayrolls() {
     await payrollQueue.add(
       'process-payroll',
       { payrollId: payroll.id, companyId: payroll.companyId },
-      { jobId: payroll.id }
+      // Redis ignores a job id it has already completed, which would strand a held
+      // payroll. A new id every ten minutes lets it run again; the claim stops doubles.
+      { jobId: `${payroll.id}-${Math.floor(Date.now() / 600_000)}` }
     );
   }
 

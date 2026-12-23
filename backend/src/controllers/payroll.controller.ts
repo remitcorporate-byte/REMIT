@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
-import { prisma } from '../lib/prisma';
+import { prisma, type DbTransaction } from '../lib/prisma';
+import { releaseFunds, reserveFunds } from '../services/walletReservation';
 import { Request, Response, NextFunction } from 'express';
-import { PayrollStatus, Prisma, PrismaClient } from '@prisma/client';
+import { PayrollStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler';
 import { getPaginationParams, paginatedResponse } from '../utils/formatters';
@@ -37,50 +38,14 @@ async function buildPayrollData(companyId: string, employeeIds: string[]) {
   return { employees, totalAmount };
 }
 
-async function availableWalletBalance(
-  companyId: string,
-  tx: Prisma.TransactionClient | PrismaClient = prisma
-) {
+async function insufficientBalance(tx: DbTransaction, companyId: string, required: number) {
   const wallet = await tx.wallet.findUnique({ where: { companyId } });
-  return {
-    wallet,
-    availableBalance: wallet ? wallet.balance - wallet.reservedBalance : 0,
-  };
+  const available = wallet ? wallet.balance - wallet.reservedBalance : 0;
+  return new AppError(`Insufficient wallet balance. Required: ${required}, Available: ${available}`, 400);
 }
 
-async function reservePayrollFunds(payroll: { id: string; companyId: string; totalAmount: number }) {
-  await prisma.$transaction(async (tx) => {
-    const { wallet, availableBalance } = await availableWalletBalance(payroll.companyId, tx);
-
-    if (!wallet || availableBalance < payroll.totalAmount) {
-      throw new AppError(
-        `Insufficient wallet balance. Required: ${payroll.totalAmount}, Available: ${availableBalance}`,
-        400
-      );
-    }
-
-    await tx.wallet.update({
-      where: { id: wallet.id },
-      data: { reservedBalance: { increment: payroll.totalAmount } },
-    });
-  });
-}
-
-async function releasePayrollReservation(payroll: { companyId: string; totalAmount: number }) {
-  await prisma.$transaction(async (tx) => {
-    const { wallet } = await availableWalletBalance(payroll.companyId, tx);
-    if (!wallet || wallet.reservedBalance <= 0) return;
-
-    await tx.wallet.update({
-      where: { id: wallet.id },
-      data: {
-        reservedBalance: {
-          decrement: Math.min(wallet.reservedBalance, payroll.totalAmount),
-        },
-      },
-    });
-  });
-}
+const changedMeanwhile = () =>
+  new AppError('This payroll was just changed by someone else. Refresh and check it before trying again.', 409);
 
 function payrollInclude() {
   return {
@@ -249,11 +214,12 @@ export const submitPayroll = async (req: Request, res: Response, next: NextFunct
     if (!payroll) throw new AppError('Payroll not found', 404);
     if (payroll.status !== 'DRAFT') throw new AppError(`Cannot submit payroll with status: ${payroll.status}`, 400);
 
-    const updated = await prisma.payroll.update({
-      where: { id: payroll.id },
+    const submitted = await prisma.payroll.updateMany({
+      where: { id: payroll.id, status: 'DRAFT' },
       data: { status: 'PENDING_APPROVAL', submittedAt: new Date() },
-      include: payrollInclude(),
     });
+    if (submitted.count !== 1) throw changedMeanwhile();
+    const updated = await prisma.payroll.findUniqueOrThrow({ where: { id: payroll.id }, include: payrollInclude() });
 
     await auditService.record({
       companyId: req.user.companyId,
@@ -318,16 +284,18 @@ export const approvePayroll = async (req: Request, res: Response, next: NextFunc
       await auditService.record({ companyId: req.user.companyId, userId: req.user.id, action: 'APPROVAL_CODE_USED', entityType: 'Payroll', entityId: payroll.id });
     }
 
-    await reservePayrollFunds(payroll);
-
-    const updated = await prisma.payroll.update({
-      where: { id: payroll.id },
-      data: {
-        status: 'SCHEDULED',
-        approvedAt: new Date(),
-        approvedById: req.user.id,
-      },
-      include: payrollInclude(),
+    const approver = { companyId: req.user.companyId, id: req.user.id };
+    const updated = await prisma.$transaction(async (tx) => {
+      // Claiming the status first means only one approval or cancellation can win.
+      const claimed = await tx.payroll.updateMany({
+        where: { id: payroll.id, status: 'PENDING_APPROVAL' },
+        data: { status: 'SCHEDULED', approvedAt: new Date(), approvedById: approver.id },
+      });
+      if (claimed.count !== 1) throw changedMeanwhile();
+      if (!(await reserveFunds(tx, approver.companyId, payroll.totalAmount))) {
+        throw await insufficientBalance(tx, approver.companyId, payroll.totalAmount);
+      }
+      return tx.payroll.findUniqueOrThrow({ where: { id: payroll.id }, include: payrollInclude() });
     });
 
     await auditService.record({
@@ -431,14 +399,17 @@ export const cancelPayroll = async (req: Request, res: Response, next: NextFunct
       throw new AppError(`Cannot cancel payroll with status: ${payroll.status}`, 400);
     }
 
-    if (payroll.status === 'SCHEDULED') {
-      await releasePayrollReservation(payroll);
-    }
-
-    const updated = await prisma.payroll.update({
-      where: { id: payroll.id },
-      data: { status: 'CANCELLED', cancelledAt: new Date() },
-      include: payrollInclude(),
+    const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.payroll.updateMany({
+        where: { id: payroll.id, status: payroll.status },
+        data: { status: 'CANCELLED', cancelledAt: new Date() },
+      });
+      if (claimed.count !== 1) throw changedMeanwhile();
+      if (payroll.status === 'SCHEDULED' && !payroll.reservationReleasedAt) {
+        const unpaid = await tx.payrollEmployee.findMany({ where: { payrollId: payroll.id, status: 'PENDING' }, select: { amount: true } });
+        await releaseFunds(tx, payroll.companyId, unpaid.reduce((sum, row) => sum + row.amount, 0));
+      }
+      return tx.payroll.findUniqueOrThrow({ where: { id: payroll.id }, include: payrollInclude() });
     });
 
     await auditService.record({
@@ -462,9 +433,6 @@ export const retryPayroll = async (req: Request, res: Response, next: NextFuncti
 
     const payroll = await prisma.payroll.findFirst({
       where: { id: req.params.id as string, companyId: req.user.companyId },
-      include: {
-        payrollEmployees: { where: { status: 'FAILED' }, select: { id: true, amount: true } },
-      },
     });
 
     if (!payroll) throw new AppError('Payroll not found', 404);
@@ -487,25 +455,18 @@ export const retryPayroll = async (req: Request, res: Response, next: NextFuncti
     const retryableRows = await prisma.payrollEmployee.findMany({
       where: {
         payrollId: payroll.id,
-        status: { in: ['FAILED', 'REVERSED'] },
+        // A crash mid-run leaves people PENDING with nothing sent. They need paying too.
+        OR: [{ status: { in: ['FAILED', 'REVERSED'] } }, { status: 'PENDING', transaction: null }],
       },
       select: { id: true, amount: true },
     });
     const retryAmount = retryableRows.reduce((sum, pe) => sum + pe.amount, 0);
     if (retryAmount === 0) throw new AppError('No failed payroll employee rows to retry', 400);
 
-    const { wallet, availableBalance } = await availableWalletBalance(req.user.companyId);
-    if (!wallet || availableBalance < retryAmount) {
-      throw new AppError(`Insufficient wallet balance. Required: ${retryAmount}, Available: ${availableBalance}`, 400);
-    }
-
+    const companyId = req.user.companyId;
     await prisma.$transaction(async (tx) => {
-      await tx.wallet.update({
-        where: { id: wallet.id },
-        data: { reservedBalance: { increment: retryAmount } },
-      });
-      await tx.payroll.update({
-        where: { id: payroll.id },
+      const claimed = await tx.payroll.updateMany({
+        where: { id: payroll.id, status: 'FAILED' },
         data: {
           status: 'SCHEDULED',
           failureReason: null,
@@ -515,6 +476,8 @@ export const retryPayroll = async (req: Request, res: Response, next: NextFuncti
           reservationReleasedAt: null,
         },
       });
+      if (claimed.count !== 1) throw changedMeanwhile();
+      if (!(await reserveFunds(tx, companyId, retryAmount))) throw await insufficientBalance(tx, companyId, retryAmount);
       await tx.payrollEmployee.updateMany({
         where: { payrollId: payroll.id, status: { in: ['FAILED', 'REVERSED'] } },
         data: { status: 'PENDING' },

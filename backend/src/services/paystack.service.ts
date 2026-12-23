@@ -20,6 +20,8 @@ class PaystackService {
     this.useMock = process.env.USE_PAYSTACK_MOCK === 'true';
     this.client = axios.create({
       baseURL: config.paystack.baseUrl,
+      // A timed-out transfer stays pending and is reconciled, never resent blindly.
+      timeout: Number(process.env.PAYSTACK_TIMEOUT_MS || 30_000),
       headers: {
         Authorization: `Bearer ${config.paystack.secretKey}`,
         'Content-Type': 'application/json',
@@ -135,7 +137,7 @@ class PaystackService {
           });
           console.warn(
             `[Paystack Test] Recipient created with fallback bank ${fallback.bankCode}. ` +
-            `In live mode, the employee's real bank details (${params.bankCode}/${params.accountNumber}) will be used.`
+            `In live mode, the employee's real bank details will be used.`
           );
           return data;
         } catch {
@@ -208,6 +210,16 @@ class PaystackService {
     return data;
   }
 
+  /** NGN kobo Paystack can send right now. Shared by every company on the platform. */
+  async availableBalance(): Promise<number> {
+    if (this.useMock) return Number.MAX_SAFE_INTEGER;
+    const { data } = await this.client.get('/balance');
+    const naira = (data?.data as Array<{ currency?: string; balance?: number }> | undefined)?.find((row) => row.currency === 'NGN');
+    const balance = Number(naira?.balance);
+    if (!Number.isFinite(balance)) throw new Error('Paystack did not return an NGN balance');
+    return balance;
+  }
+
   // Initiate bulk transfer
   async initiateBulkTransfer(transfers: Array<{
     amount: number;
@@ -233,7 +245,7 @@ class PaystackService {
   // Verify bank account
   async verifyBankAccount(accountNumber: string, bankCode: string) {
     if (this.useMock) {
-      console.log(`[PaystackMock] Verifying account: ${accountNumber} (${bankCode})`);
+      console.log(`[PaystackMock] Verifying account: ****${accountNumber.slice(-4)} (${bankCode})`);
       return {
         status: true,
         message: 'Account verified',
@@ -251,7 +263,7 @@ class PaystackService {
       // accepts. Return a synthetic response so employee creation isn't blocked.
       if (this.isTestMode) {
         console.warn(
-          `[Paystack Test] Bank resolve failed for ${bankCode}/${accountNumber}. ` +
+          `[Paystack Test] Bank resolve failed for ${bankCode}/****${accountNumber.slice(-4)}. ` +
           `Returning placeholder name — real verification happens in live mode.`
         );
         return {

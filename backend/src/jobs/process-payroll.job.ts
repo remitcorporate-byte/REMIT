@@ -6,6 +6,7 @@ import { getNextPaymentDate } from '../utils/dateHelpers';
 import { auditService } from '../services/audit.service';
 import { decryptField } from '../utils/crypto';
 import { classifyTransferError } from '../utils/transferErrors';
+import { releaseFunds } from '../services/walletReservation';
 
 
 interface ProcessPayrollData {
@@ -33,11 +34,55 @@ function getErrorDetail(error: unknown) {
   return getErrorMessage(error);
 }
 
+const WAITING_FOR_PAYSTACK = 'Waiting for enough money in the Paystack balance';
+
+/**
+ * Wallet money and the Paystack balance are different things: deposits take time
+ * to settle, and payouts can move them to a bank. Starting a run Paystack cannot
+ * cover would pay some people and reject the rest, so the whole run waits, with
+ * its money still reserved, and the scheduler tries again.
+ */
+async function holdForPaystackBalance(payrollId: string, companyId: string): Promise<boolean> {
+  const due = await prisma.payroll.findFirst({
+    where: { id: payrollId, companyId, status: 'SCHEDULED', scheduledDate: { lte: new Date() } },
+    select: { failureReason: true, payrollEmployees: { where: { status: 'PENDING' }, select: { amount: true } } },
+  });
+  if (!due) return false;
+
+  const feePerTransfer = Number(process.env.PAYSTACK_TRANSFER_FEE_ALLOWANCE_KOBO || 10_000);
+  const needed = due.payrollEmployees.reduce((sum, row) => sum + row.amount + feePerTransfer, 0);
+  try {
+    const available = await paystackService.availableBalance();
+    if (available >= needed) return false;
+    console.error(`[ProcessPayroll] Payroll ${payrollId} is on hold: needs ${needed} kobo in Paystack, has ${available}. Top up the Paystack balance.`);
+  } catch (error) {
+    console.error(`[ProcessPayroll] Payroll ${payrollId} is on hold: Paystack balance check failed:`, getErrorMessage(error));
+  }
+
+  // Tell people once, not on every scheduler pass.
+  const first = await prisma.payroll.updateMany({
+    where: { id: payrollId, status: 'SCHEDULED', OR: [{ failureReason: null }, { failureReason: { not: WAITING_FOR_PAYSTACK } }] },
+    data: { failureReason: WAITING_FOR_PAYSTACK },
+  });
+  if (first.count === 1) {
+    await auditService.record({ companyId, action: 'PAYROLL_ON_HOLD', entityType: 'Payroll', entityId: payrollId, metadata: { needed } });
+    await notificationService.notifyCompanyAdmins({
+      companyId,
+      type: 'PAYROLL_SCHEDULED',
+      title: 'Payroll delayed',
+      message: 'Your payroll is approved and its money is still set aside, but Paystack cannot send it yet. Nobody has been paid. We will keep trying automatically.',
+    });
+  }
+  return true;
+}
+
 export async function processPayroll(data: ProcessPayrollData) {
   const { payrollId, companyId } = data;
 
   const active = await prisma.company.findUnique({ where: { id: companyId }, select: { isActive: true } });
   if (!active?.isActive) { console.log(`[ProcessPayroll] Skipping suspended company ${companyId}`); return; }
+
+  if (await holdForPaystackBalance(payrollId, companyId)) return;
 
   console.log(`[ProcessPayroll] Starting payroll ${payrollId}`);
 
@@ -83,20 +128,7 @@ export async function processPayroll(data: ProcessPayrollData) {
       const pendingAmount = payroll.payrollEmployees.reduce((sum: number, pe: { amount: number }) => sum + pe.amount, 0);
 
       if (!payroll.reservationReleasedAt) {
-        const wallet = await tx.wallet.findUnique({
-          where: { companyId },
-        });
-
-        if (wallet && wallet.reservedBalance > 0) {
-          await tx.wallet.update({
-            where: { id: wallet.id },
-            data: {
-              reservedBalance: {
-                decrement: Math.min(wallet.reservedBalance, pendingAmount),
-              },
-            },
-          });
-        }
+        await releaseFunds(tx, companyId, pendingAmount);
 
         await tx.payroll.update({
           where: { id: payrollId },
@@ -150,6 +182,7 @@ export async function processPayroll(data: ProcessPayrollData) {
     let successCount = 0;
     let failCount = 0;
     let unknownCount = 0;
+    let otpCount = 0;
 
     // Process each employee
     for (const pe of payroll.payrollEmployees) {
@@ -173,8 +206,9 @@ export async function processPayroll(data: ProcessPayrollData) {
           recipientCode = recipient.data.recipient_code;
           console.log(`[ProcessPayroll] Recipient created: ${recipientCode}`);
 
-          await prisma.employee.update({
-            where: { id: employee.id },
+          // Only save it if the bank details have not been changed in the meantime.
+          await prisma.employee.updateMany({
+            where: { id: employee.id, accountNumber: employee.accountNumber, bankCode: employee.bankCode },
             data: { paystackRecipientCode: recipientCode },
           });
         }
@@ -206,7 +240,14 @@ export async function processPayroll(data: ProcessPayrollData) {
               where: { id: existing.id },
               data: {
                 status: 'PENDING',
-                paystackReference: deterministicReference,
+                // Paystack will not reuse a reference it has already processed, so a
+                // transfer it knows about needs a new one. If it never confirmed one,
+                // keep the reference: a duplicate is then refused, not paid twice.
+                paystackReference: existing.paystackTransferId
+                  ? `${deterministicReference.slice(0, 44)}_r${payroll.processingAttempt}`
+                  : existing.paystackReference || deterministicReference,
+                paystackTransferId: null,
+                reconciliationAttempt: 0,
                 reconciliationStartedAt: null,
                 reconciliationCheckedAt: null,
                 reconciliationError: null,
@@ -268,6 +309,15 @@ export async function processPayroll(data: ProcessPayrollData) {
             });
           }
 
+          if (String(transferResponse?.data?.status || '').toLowerCase() === 'otp') {
+            // Accepted but not sent: Paystack wants a person to type a code.
+            otpCount++;
+            await prisma.transaction.updateMany({
+              where: { id: transaction.id, status: 'PENDING' },
+              data: { reconciliationError: 'Paystack is holding this transfer for a one-time code' },
+            });
+          }
+
           if (process.env.USE_PAYSTACK_MOCK === 'true') {
             await prisma.$transaction(async (tx) => {
               await tx.transaction.updateMany({
@@ -293,6 +343,14 @@ export async function processPayroll(data: ProcessPayrollData) {
           );
 
           if (classifyTransferError(transferError) === 'definitive') {
+            // A code made with the test key is unknown to the live key. Forget it so
+            // a retry makes a fresh one from the saved bank details.
+            if (/recipient/i.test(JSON.stringify(getErrorDetail(transferError)) || '')) {
+              await prisma.employee.updateMany({
+                where: { id: employee.id, paystackRecipientCode: recipientCode },
+                data: { paystackRecipientCode: null },
+              });
+            }
             await prisma.$transaction(async (tx) => {
               const transition = await tx.transaction.updateMany({
                 where: { id: transaction.id, status: 'PENDING' },
@@ -360,6 +418,10 @@ export async function processPayroll(data: ProcessPayrollData) {
       }
     }
 
+    if (otpCount > 0) {
+      console.error(`[ProcessPayroll] ${otpCount} transfers in payroll ${payrollId} are held for OTP. Turn off "Confirm transfers before sending" in the Paystack dashboard, then finalize these transfers there.`);
+    }
+
     const remainingPending = await prisma.payrollEmployee.count({
       where: { payrollId, status: 'PENDING' },
     });
@@ -371,7 +433,7 @@ export async function processPayroll(data: ProcessPayrollData) {
         status: finalStatus,
         ...(finalStatus !== 'PROCESSING' && { processedDate: new Date() }),
         processingHeartbeatAt: null,
-        failureReason: failCount > 0 ? `${failCount} employee transfers failed` : unknownCount > 0 ? `${unknownCount} employee transfers need reconciliation` : null,
+        failureReason: failCount > 0 ? `${failCount} employee transfer${failCount === 1 ? '' : 's'} failed` : otpCount > 0 ? `${otpCount} transfer${otpCount === 1 ? ' is' : 's are'} waiting for confirmation at Paystack` : unknownCount > 0 ? `${unknownCount} employee transfer${unknownCount === 1 ? ' needs' : 's need'} reconciliation` : null,
       },
     });
 

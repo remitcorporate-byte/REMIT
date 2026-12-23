@@ -6,6 +6,7 @@ import config from '../config';
 import { notificationService } from '../services/notification.service';
 import { getNextPaymentDate } from '../utils/dateHelpers';
 import { auditService } from '../services/audit.service';
+import { depositDescription, settleDeposit } from '../utils/paystackDeposit';
 
 
 type PaystackWebhookRequest = Request & { rawBody?: Buffer };
@@ -19,9 +20,7 @@ const transferTransactionInclude = {
   },
 } satisfies Prisma.TransactionInclude;
 
-type TransferTransaction = Prisma.TransactionGetPayload<{
-  include: typeof transferTransactionInclude;
-}>;
+type TransferTransaction = Prisma.Result<typeof prisma.transaction, { include: typeof transferTransactionInclude }, 'findFirstOrThrow'>;
 
 type PaystackEventData = Record<string, unknown>;
 
@@ -105,9 +104,9 @@ async function handleChargeSuccess(data: unknown) {
     throw new Error(`Paystack charge reference ${reference} is not a deposit`);
   }
 
-  const providerAmount = Number(payload.amount);
   const providerCurrency = String(payload.currency || '').toUpperCase();
-  if (!Number.isSafeInteger(providerAmount) || providerAmount !== transaction.amount) {
+  const settled = settleDeposit(transaction.amount, payload);
+  if (!settled) {
     throw new Error(`Paystack charge amount mismatch for reference ${reference}`);
   }
   if (providerCurrency && providerCurrency !== 'NGN') {
@@ -121,13 +120,13 @@ async function handleChargeSuccess(data: unknown) {
         type: 'DEPOSIT',
         status: { in: ['PENDING', 'FAILED'] },
       },
-      data: { status: 'SUCCESS' },
+      data: { status: 'SUCCESS', fee: settled.fee, description: depositDescription(settled.fee) },
     });
 
     if (transition.count === 1) {
       await tx.wallet.update({
         where: { id: transaction.walletId },
-        data: { balance: { increment: transaction.amount } },
+        data: { balance: { increment: settled.credit } },
       });
     }
 
@@ -141,14 +140,14 @@ async function handleChargeSuccess(data: unknown) {
       companyId: transaction.companyId,
       type: 'DEPOSIT_SUCCESS',
       title: 'Deposit Successful',
-      message: `Your deposit of ${transaction.amount / 100} NGN has been confirmed.`,
+      message: `${settled.credit / 100} NGN has been added to your wallet${settled.fee > 0 ? `, after a Paystack fee of ${settled.fee / 100} NGN` : ''}.`,
     }),
     auditService.record({
       companyId: transaction.companyId,
       action: 'DEPOSIT_WEBHOOK_SUCCESS',
       entityType: 'Transaction',
       entityId: transaction.id,
-      metadata: { reference, amount: transaction.amount },
+      metadata: { reference, amount: transaction.amount, credited: settled.credit, fee: settled.fee },
     }),
   ]);
 }
@@ -160,6 +159,9 @@ async function handleTransferSuccess(data: unknown) {
 
   const transaction = await findTransferTransaction(reference, transferCode);
 
+  if (transaction && ['FAILED', 'REVERSED'].includes(transaction.status)) {
+    console.error(`[Paystack] Transfer ${reference} succeeded after it was refunded. Check this payment by hand.`);
+  }
   if (!transaction || transaction.status !== 'PENDING') return;
 
   const transitioned = await prisma.$transaction(async (tx) => {
@@ -222,7 +224,8 @@ async function handleTransferFailed(data: unknown) {
   const transitioned = await prisma.$transaction(async (tx) => {
     const transition = await tx.transaction.updateMany({
       where: { id: transaction.id, status: 'PENDING' },
-      data: { status: 'FAILED' },
+      // The code tells a retry that Paystack has used up this reference.
+      data: { status: 'FAILED', ...(transferCode && { paystackTransferId: transferCode }) },
     });
 
     if (transition.count !== 1) return false;

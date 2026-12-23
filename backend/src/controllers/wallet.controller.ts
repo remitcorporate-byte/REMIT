@@ -11,6 +11,7 @@ import { generateReference, getPaginationParams, paginatedResponse } from '../ut
 import config from '../config';
 import { auditService } from '../services/audit.service';
 import { notificationService } from '../services/notification.service';
+import { depositDescription, settleDeposit } from '../utils/paystackDeposit';
 import { depositCallbackUrl, paystackReturnLocation } from '../utils/paystackReturn';
 
 export const paystackReturn = (req: Request, res: Response) => {
@@ -166,13 +167,13 @@ export const verifyDeposit = async (req: Request, res: Response, next: NextFunct
     const verificationStatus = String(verification.data.status || '').toLowerCase();
 
     if (verificationStatus === 'success') {
+      let settled = { credit: transaction.amount, fee: 0 };
       if (process.env.USE_PAYSTACK_MOCK !== 'true') {
-        const verifiedAmount = Number(verification.data.amount);
         const verifiedCurrency = String(verification.data.currency || '').toUpperCase();
 
-        if (!Number.isSafeInteger(verifiedAmount) || verifiedAmount !== transaction.amount) {
-          throw new AppError('Verified payment amount does not match the deposit', 400);
-        }
+        const checked = settleDeposit(transaction.amount, verification.data);
+        if (!checked) throw new AppError('Verified payment amount does not match the deposit', 400);
+        settled = checked;
         if (verifiedCurrency && verifiedCurrency !== 'NGN') {
           throw new AppError('Verified payment currency does not match the wallet', 400);
         }
@@ -186,13 +187,13 @@ export const verifyDeposit = async (req: Request, res: Response, next: NextFunct
             type: 'DEPOSIT',
             status: { in: ['PENDING', 'FAILED'] },
           },
-          data: { status: 'SUCCESS' },
+          data: { status: 'SUCCESS', fee: settled.fee, description: depositDescription(settled.fee) },
         });
 
         const updatedWallet = transition.count === 1
           ? await tx.wallet.update({
               where: { companyId: req.user!.companyId! },
-              data: { balance: { increment: transaction.amount } },
+              data: { balance: { increment: settled.credit } },
             })
           : await tx.wallet.findUnique({
               where: { companyId: req.user!.companyId! },
@@ -217,13 +218,13 @@ export const verifyDeposit = async (req: Request, res: Response, next: NextFunct
             action: 'DEPOSIT_VERIFIED',
             entityType: 'Transaction',
             entityId: transaction.id,
-            metadata: { reference, amount: transaction.amount },
+            metadata: { reference, amount: transaction.amount, credited: settled.credit, fee: settled.fee },
           }),
           notificationService.notifyCompanyAdmins({
             companyId: req.user!.companyId!,
             type: 'DEPOSIT_SUCCESS',
             title: 'Deposit Successful',
-            message: `Your deposit of ${transaction.amount / 100} NGN has been confirmed.`,
+            message: `${settled.credit / 100} NGN has been added to your wallet${settled.fee > 0 ? `, after a Paystack fee of ${settled.fee / 100} NGN` : ''}.`,
           }),
         ]);
       }

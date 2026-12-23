@@ -13,6 +13,7 @@
     "worker:payroll": "node dist/workers/payroll.worker.js",
     "test:redis": "ts-node scripts/test-redis-queue.ts",
     "test:redis-payroll": "ts-node scripts/test-redis-payroll-e2e.ts",
+    "test:paystack": "ts-node scripts/test-paystack-payments.ts",
     "test:auth-e2e": "ts-node scripts/test-auth-e2e.ts",
     "test:local-supabase": "bash scripts/test-local-supabase.sh",
     "prisma:generate": "prisma generate",

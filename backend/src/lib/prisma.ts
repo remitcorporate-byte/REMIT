@@ -16,7 +16,30 @@ export function runtimeDatabaseUrl(raw: string | undefined): string | undefined 
 }
 
 /** One Prisma client per process, shared by API handlers and workers. */
-export const prisma = new PrismaClient({
+const client = new PrismaClient({
   datasourceUrl: runtimeDatabaseUrl(process.env.DATABASE_URL),
 });
+
+/**
+ * Money is stored as BIGINT kobo and read as a plain number, so it stays usable
+ * in arithmetic and JSON. Numbers are exact to about NGN 90 trillion.
+ * Aggregates (`_sum`) bypass this and still return bigint.
+ */
+export const prisma = client.$extends({
+  result: {
+    wallet: {
+      balance: { needs: { balance: true }, compute: (row) => Number(row.balance) },
+      reservedBalance: { needs: { reservedBalance: true }, compute: (row) => Number(row.reservedBalance) },
+    },
+    employee: { salary: { needs: { salary: true }, compute: (row) => Number(row.salary) } },
+    payroll: { totalAmount: { needs: { totalAmount: true }, compute: (row) => Number(row.totalAmount) } },
+    payrollEmployee: { amount: { needs: { amount: true }, compute: (row) => Number(row.amount) } },
+    transaction: {
+      amount: { needs: { amount: true }, compute: (row) => Number(row.amount) },
+      fee: { needs: { fee: true }, compute: (row) => Number(row.fee) },
+    },
+  },
+});
+
+export type DbTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 export default prisma;

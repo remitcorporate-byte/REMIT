@@ -288,8 +288,8 @@ model Company {
 model Wallet {
   id              String   @id @default(uuid())
   companyId       String   @unique
-  balance         Int      @default(0) // stored in kobo (1 NGN = 100 kobo)
-  reservedBalance Int      @default(0)
+  balance         BigInt      @default(0) // stored in kobo (1 NGN = 100 kobo)
+  reservedBalance BigInt      @default(0)
   currency        String   @default("NGN")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -310,7 +310,7 @@ model Employee {
   accountNumber         String
   accountNumberLast4    String?
   accountName           String
-  salary                Int // in kobo
+  salary                BigInt // in kobo
   department            String?
   position              String?
   paymentFrequency      PaymentFrequency @default(MONTHLY)
@@ -345,7 +345,7 @@ model Payroll {
   processingAttempt     Int           @default(0)
   failureReason         String?
   status                PayrollStatus @default(DRAFT)
-  totalAmount           Int           @default(0) // in kobo
+  totalAmount           BigInt           @default(0) // in kobo
   employeeCount         Int           @default(0)
   note                  String?
   createdAt             DateTime      @default(now())
@@ -369,7 +369,7 @@ model PayrollEmployee {
   id         String            @id @default(uuid())
   payrollId  String
   employeeId String
-  amount     Int // in kobo
+  amount     BigInt // in kobo
   status     TransactionStatus @default(PENDING)
   createdAt  DateTime          @default(now())
   updatedAt  DateTime          @updatedAt
@@ -390,7 +390,8 @@ model Transaction {
   employeeId              String?
   payrollEmployeeId       String?           @unique
   type                    TransactionType
-  amount                  Int // in kobo
+  amount                  BigInt // in kobo
+  fee                     BigInt            @default(0) // in kobo, kept by Paystack from a deposit
   status                  TransactionStatus @default(PENDING)
   description             String?
   paystackReference       String?           @unique
