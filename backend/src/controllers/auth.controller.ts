@@ -7,7 +7,7 @@ import config from '../config';
 import { AppError } from '../middleware/errorHandler';
 import { parseCookieHeader } from '../middleware/auth';
 import { accessTokenExpiresIn, createSession, generateAccessToken, hashToken, safeEqualText, sessionExpiry } from '../auth/tokens';
-import { getPermissions } from '../auth/permissions';
+import { getPermissions, roleHasPermission } from '../auth/permissions';
 import { auditService } from '../services/audit.service';
 import { sendEmail } from '../services/email.service';
 
@@ -161,7 +161,44 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
 };
 
 export const getMe = async (req: Request, res: Response, next: NextFunction) => {
-  try { const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { company: { include: { wallet: { select: { id: true, balance: true, currency: true } } } } } }); if (!user) throw new AppError('User not found', 404); res.json({ success: true, data: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, company: user.company ? { id: user.company.id, name: user.company.name, email: user.company.email, isActive: user.company.isActive, wallet: user.company.wallet } : null } }); } catch (error) { next(error); }
+  try {
+    const canReadWallet = req.user ? roleHasPermission(req.user.role, 'wallet.read') : false;
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      include: {
+        company: {
+          include: {
+            wallet: canReadWallet ? { select: { id: true, balance: true, currency: true } } : false,
+          },
+        },
+      },
+    });
+    if (!user) throw new AppError('User not found', 404);
+    const walletAllowed = roleHasPermission(user.role, 'wallet.read');
+    res.json({
+      success: true,
+      data: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        permissions: getPermissions(user.role),
+        companyId: user.companyId,
+        company: user.company
+          ? {
+              id: user.company.id,
+              name: user.company.name,
+              email: user.company.email,
+              isActive: user.company.isActive,
+              wallet: walletAllowed ? (user.company as any).wallet ?? null : null,
+            }
+          : null,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export { safeEqualText };

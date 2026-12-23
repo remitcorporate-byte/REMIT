@@ -13,43 +13,65 @@ import {
   EmptyState,
   ErrorMessage,
   Field,
-  GradientProgressBar,
   HeroGradientCard,
   Screen,
 } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { confirmAction } from '@/src/lib/confirm';
+import { getApprovalBlocker, labelFor } from '@/src/lib/labels';
 import { useColors } from '@/src/theme/theme-provider';
 
 export default function PayrollDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [approvalRequired, setApprovalRequired] = useState(false);
   const [approvalCode, setApprovalCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
   const queryClient = useQueryClient();
+
   const payroll = useQuery({
     queryKey: ['payroll', id],
     queryFn: () => api.payroll(id),
     enabled: Boolean(id) && can('payroll.read'),
   });
+  const team = useQuery({
+    queryKey: ['team'],
+    queryFn: api.team,
+    enabled: Boolean(id) && can('team.read'),
+  });
+  const wallet = useQuery({
+    queryKey: ['wallet'],
+    queryFn: api.wallet,
+    enabled: Boolean(id) && can('wallet.read'),
+  });
 
   const action = useMutation({
     mutationFn: async (name: 'submit' | 'approve' | 'cancel' | 'retry') => {
       if (name === 'submit') return api.submitPayroll(id);
-      if (name === 'approve') return api.approvePayroll(id, approvalCode || undefined);
+      if (name === 'approve') return api.approvePayroll(id, approvalCode.trim() || undefined);
       if (name === 'cancel') return api.cancelPayroll(id);
       return api.retryPayroll(id);
     },
     onSuccess: async () => {
+      setApprovalRequired(false);
+      setApprovalCode('');
+      setCodeError(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['payroll', id] }),
         queryClient.invalidateQueries({ queryKey: ['payrolls'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['wallet'] }),
       ]);
     },
   });
+
+  const data = payroll.data;
+  const approvalBlocker = useMemo(() => {
+    if (!data || data.status !== 'PENDING_APPROVAL') return null;
+    return getApprovalBlocker(data, user, team.data);
+  }, [data, user, team.data]);
 
   if (!can('payroll.read')) {
     return (
@@ -59,15 +81,8 @@ export default function PayrollDetailsScreen() {
     );
   }
 
-  const data = payroll.data;
-  const progress =
-    data?.status === 'COMPLETED'
-      ? 1
-      : data?.status === 'PROCESSING' || data?.status === 'SCHEDULED'
-        ? 0.85
-        : data?.status === 'PENDING_APPROVAL'
-          ? 0.67
-          : 0.33;
+  const available = wallet.data?.availableBalance ?? null;
+  const shortfall = data && available !== null ? Math.max(0, data.totalAmount - available) : 0;
 
   return (
     <Screen>
@@ -76,7 +91,7 @@ export default function PayrollDetailsScreen() {
         <>
           <HeroGradientCard style={styles.hero}>
             <Badge
-              label={data.status}
+              label={labelFor(data.status)}
               tone={
                 data.status === 'COMPLETED'
                   ? 'success'
@@ -86,26 +101,73 @@ export default function PayrollDetailsScreen() {
               }
             />
             <Text style={styles.amount}>{formatNaira(data.totalAmount)}</Text>
-            <GradientProgressBar progress={progress} />
             <Text style={styles.heroMeta}>
-              {data.employeeCount} employees · scheduled {formatDate(data.scheduledDate)}
+              {data.employeeCount} {data.employeeCount === 1 ? 'person' : 'people'} · Payday{' '}
+              {formatDate(data.scheduledDate)}
             </Text>
+            {data.createdBy ? (
+              <Text style={styles.heroMeta}>
+                Prepared by {data.createdBy.firstName} {data.createdBy.lastName}
+              </Text>
+            ) : null}
             {data.note ? <Text style={styles.note}>{data.note}</Text> : null}
             {data.failureReason ? <ErrorMessage message={data.failureReason} /> : null}
           </HeroGradientCard>
+
+          {data.status === 'PENDING_APPROVAL' && available !== null ? (
+            <Card style={styles.coverageCard}>
+              <Text style={styles.coverageLabel}>Available wallet balance: {formatNaira(available)}</Text>
+              <Badge
+                label={shortfall === 0 ? 'Wallet covers this run' : `Shortfall of ${formatNaira(shortfall)}`}
+                tone={shortfall === 0 ? 'success' : 'danger'}
+              />
+            </Card>
+          ) : null}
+
+          {approvalBlocker ? (
+            <Card style={styles.noticeCard}>
+              <Text style={styles.noticeTitle}>{approvalBlocker}</Text>
+              <Text style={styles.meta}>
+                You prepared this payroll run, so another authorized approver must release it.
+              </Text>
+            </Card>
+          ) : null}
+
+          {data.status === 'PENDING_APPROVAL' && !can('payroll.approve') ? (
+            <Card style={styles.noticeCard}>
+              <Text style={styles.noticeTitle}>Waiting for approval</Text>
+              <Text style={styles.meta}>An Admin or Owner must review and approve this run before funds are reserved.</Text>
+            </Card>
+          ) : null}
 
           <View style={styles.actions}>
             {data.status === 'DRAFT' && can('payroll.submit') ? (
               <Button loading={action.isPending} onPress={() => action.mutate('submit')} title="Submit for approval" />
             ) : null}
-            {data.status === 'PENDING_APPROVAL' && can('payroll.approve') ? (
+            {data.status === 'PENDING_APPROVAL' && can('payroll.approve') && !approvalBlocker ? (
               approvalRequired ? (
                 <>
-                  <Field keyboardType="number-pad" label="Approval code" onChangeText={setApprovalCode} value={approvalCode} />
+                  <Field
+                    keyboardType="number-pad"
+                    label="6-digit approval code"
+                    maxLength={6}
+                    onChangeText={(val) => {
+                      setApprovalCode(val);
+                      setCodeError(null);
+                    }}
+                    value={approvalCode}
+                  />
+                  <ErrorMessage message={codeError} />
                   <Button
-                    disabled={approvalCode.length !== 6}
+                    disabled={approvalCode.trim().length !== 6}
                     loading={action.isPending}
-                    onPress={() => action.mutate('approve')}
+                    onPress={() => {
+                      if (!/^\d{6}$/.test(approvalCode.trim())) {
+                        setCodeError('Enter the 6-digit approval code sent to your email.');
+                        return;
+                      }
+                      action.mutate('approve');
+                    }}
                     title="Confirm approval"
                   />
                 </>
@@ -116,16 +178,21 @@ export default function PayrollDetailsScreen() {
                     if (
                       !(await confirmAction({
                         title: 'Approve payroll?',
-                        message: 'This schedules the payment run and reserves the funds from your wallet.',
+                        message: 'This reserves wallet funds and schedules transfers for release.',
                         confirmText: 'Approve',
                       }))
                     )
                       return;
-                    const result = await api.approvalCode(id);
-                    if (result.required) setApprovalRequired(true);
-                    else action.mutate('approve');
+                    try {
+                      setCodeError(null);
+                      const result = await api.approvalCode(id);
+                      if (result.required) setApprovalRequired(true);
+                      else action.mutate('approve');
+                    } catch (err) {
+                      setCodeError(err instanceof Error ? err.message : 'Could not start payroll approval');
+                    }
                   }}
-                  title="Approve & release payroll"
+                  title="Approve payroll"
                 />
               )
             ) : null}
@@ -136,7 +203,7 @@ export default function PayrollDetailsScreen() {
                   if (
                     await confirmAction({
                       title: 'Retry failed payments?',
-                      message: 'The failed employee payments will be attempted again.',
+                      message: 'The failed employee transfers will be attempted again.',
                       confirmText: 'Retry',
                     })
                   )
@@ -152,7 +219,7 @@ export default function PayrollDetailsScreen() {
                   if (
                     await confirmAction({
                       title: 'Cancel payroll?',
-                      message: 'This cannot be undone.',
+                      message: 'Reserved funds will be released. This cannot be undone.',
                       confirmText: 'Cancel payroll',
                       cancelText: 'Keep payroll',
                       destructive: true,
@@ -179,11 +246,11 @@ export default function PayrollDetailsScreen() {
                     {item.employee.firstName} {item.employee.lastName}
                   </Text>
                   <Text style={styles.meta}>
-                    {formatNaira(item.amount)} · {item.employee.bankName} ••••{item.employee.accountNumberLast4 || '••••'}
+                    {formatNaira(item.amount)} · {item.employee.bankName} ****{item.employee.accountNumberLast4 || '****'}
                   </Text>
                 </View>
                 <Badge
-                  label={item.status}
+                  label={labelFor(item.status)}
                   tone={item.status === 'SUCCESS' ? 'success' : item.status === 'FAILED' ? 'danger' : 'warning'}
                 />
               </Card>
@@ -197,11 +264,15 @@ export default function PayrollDetailsScreen() {
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
-    hero: { gap: 12 },
+    hero: { gap: 10 },
     amount: { color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: -1 },
     heroMeta: { color: colors.onDarkMuted, fontSize: 12, fontWeight: '600' },
     meta: { color: colors.muted, fontSize: 12 },
     note: { color: '#E2EEFF', fontSize: 13, lineHeight: 19, marginTop: 2 },
+    coverageCard: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, padding: 14 },
+    coverageLabel: { color: colors.ink, fontSize: 13, fontWeight: '700' },
+    noticeCard: { gap: 4, padding: 14 },
+    noticeTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
     actions: { gap: 10 },
     sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
     employee: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 14 },

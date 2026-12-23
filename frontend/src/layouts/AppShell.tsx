@@ -1,8 +1,9 @@
 import { ReactNode, useState } from 'react'
-import { ArrowRight, LogOut, Menu, X } from 'lucide-react'
+import { Bell, LogOut, Menu, X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useAuth } from '../auth/AuthContext'
-import type { NavigationItem, View } from '../navigation/appNavigation'
+import { Button } from '../components/shadcn/button'
+import { notificationsNavItem, type NavigationItem, type View } from '../navigation/appNavigation'
 import type { User } from '../types'
 import './operations.css'
 import { labelFor } from '../labels'
@@ -17,7 +18,9 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
 }) {
   const { user, can } = useAuth()
   const [open, setOpen] = useState(false)
-  const current = navigation.find((item) => item.id === view) || navigation[0]
+  const current =
+    navigation.find((item) => item.id === view) ||
+    (view === 'notifications' && can('notification.read') ? notificationsNavItem : navigation[0])
   if (!user || !current) return null
 
   return (
@@ -64,8 +67,16 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
         </header>
         <div className="operations-page-heading">
           <div><p>{current.label}</p><h1>{current.headline}</h1></div>
-          {can('payroll.create') && view !== 'payrolls' ? (
-            <button className="btn-primary" onClick={() => onViewChange('payrolls')}>Run payroll <ArrowRight size={17} /></button>
+          {can('notification.read') && view !== 'notifications' ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onViewChange('notifications')}
+              aria-label="Open notifications"
+            >
+              <Bell className="h-4 w-4" />
+              Alerts
+            </Button>
           ) : null}
         </div>
         <section className="operations-content">{children}</section>

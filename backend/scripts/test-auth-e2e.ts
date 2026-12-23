@@ -148,9 +148,9 @@ async function main() {
   pass('i password change session semantics');
 
   const owner = await login(ownerEmail, 'Newer-Test-789!');
-  const invite = await expectStatus(request('/team/invite', json('POST', { email: financeEmail, firstName: 'Finance', lastName: 'Approver', role: 'FINANCE', password: financePassword }, owner.access)), 201, 'j invite approver');
-  const invite2 = await expectStatus(request('/team/invite', json('POST', { email: finance2Email, firstName: 'Finance2', lastName: 'Approver', role: 'FINANCE', password: finance2Password }, owner.access)), 201, 'j invite second approver');
-  assert(data(invite).role === 'FINANCE' && data(invite2).role === 'FINANCE', 'j approver role', 'team role not set');
+  const invite = await expectStatus(request('/team/invite', json('POST', { email: financeEmail, firstName: 'Finance', lastName: 'Approver', role: 'ADMIN', password: financePassword }, owner.access)), 201, 'j invite approver');
+  const invite2 = await expectStatus(request('/team/invite', json('POST', { email: finance2Email, firstName: 'Finance2', lastName: 'Approver', role: 'ADMIN', password: finance2Password }, owner.access)), 201, 'j invite second approver');
+  assert(data(invite).role === 'ADMIN' && data(invite2).role === 'ADMIN', 'j approver role', 'team role not set');
   const employee = await expectStatus(request('/employees', json('POST', { firstName: 'Payroll', lastName: 'Employee', email: `payroll_employee_${now}@example.com`, bankName: 'GTBank', bankCode: '058', accountNumber: '0123456789', salary: 100000, paymentFrequency: 'MONTHLY' }, owner.access)), 201, 'j employee');
   const deposit = await expectStatus(request('/wallet/deposit', json('POST', { amount: 1000000 }, owner.access)), 200, 'j deposit');
   await expectStatus(request(`/wallet/verify/${data(deposit).reference}`, { headers: { authorization: `Bearer ${owner.access}` } }), 200, 'j deposit verify');

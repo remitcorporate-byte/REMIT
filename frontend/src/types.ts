@@ -1,4 +1,6 @@
-export type TeamRole = 'OWNER' | 'ADMIN' | 'FINANCE' | 'VIEWER' | 'EMPLOYEE'
+export type TeamRole = 'OWNER' | 'ADMIN' | 'HR' | 'VIEWER' | 'EMPLOYEE'
+
+export type AssignableTeamRole = Extract<TeamRole, 'ADMIN' | 'HR' | 'VIEWER'>
 
 export type Permission =
   | 'dashboard.read'
@@ -49,11 +51,13 @@ export type TeamMember = {
   role: TeamRole
   isActive: boolean
   createdAt: string
+  lastActiveAt?: string | null
   temporaryPassword?: string
 }
 
 export type Company = {
   id: string
+  ownerId?: string
   isActive?: boolean
   name: string
   email: string
@@ -84,13 +88,16 @@ export type Employee = {
   bankName: string
   bankCode: string
   accountNumber: string
+  accountNumberLast4?: string | null
   accountName?: string
+  paystackRecipientCode?: string | null
   salary: number
   department?: string | null
   position?: string | null
   paymentFrequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'
   nextPaymentDate?: string | null
   isActive: boolean
+  createdAt?: string
   transactions?: Transaction[]
   payrollEmployees?: Array<{ id: string; amount: number; status: Transaction['status']; payroll?: { scheduledDate: string; status: PayrollStatus } | null }>
 }
@@ -112,10 +119,26 @@ export type PayrollEmployee = {
   id: string
   amount: number
   status: Transaction['status']
-  employee: Pick<Employee, 'id' | 'firstName' | 'lastName' | 'email' | 'bankName' | 'accountName' | 'salary'> & { accountNumberLast4?: string | null }
+  employee: {
+    id: string
+    firstName: string
+    lastName: string
+    email?: string
+    bankName: string
+    accountName?: string
+    salary?: number
+    accountNumberLast4?: string | null
+  }
   transaction?: Pick<Transaction, 'id' | 'status' | 'paystackReference' | 'paystackTransferId' | 'createdAt'> & {
     updatedAt?: string
   } | null
+}
+
+export type PayrollActor = {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
 }
 
 export type Payroll = {
@@ -130,6 +153,9 @@ export type Payroll = {
   totalAmount: number
   employeeCount: number
   note?: string | null
+  createdById?: string | null
+  createdBy?: PayrollActor | null
+  approvedBy?: PayrollActor | null
   payrollEmployees?: PayrollEmployee[]
   _count?: {
     payrollEmployees: number
@@ -148,7 +174,7 @@ export type Transaction = {
   employee?: {
     firstName: string
     lastName: string
-    email: string
+    email?: string
   } | null
 }
 
@@ -202,28 +228,28 @@ export type Dashboard = {
   employeeCount: number
   payrollCount: number
   pendingApprovalCount: number
-  walletBalance: number
-  reservedBalance: number
-  availableBalance: number
+  walletBalance: number | null
+  reservedBalance: number | null
+  availableBalance: number | null
   currency: string
   upcomingPayrolls: Payroll[]
   pendingApprovalPayrolls: Payroll[]
-  recentTransactions: Transaction[]
+  recentTransactions: Transaction[] | null
 }
 
 export type Stats = {
   financials: {
-    totalDeposited: number
-    totalPaidOut: number
-    currentBalance: number
-    reservedBalance: number
-    availableBalance: number
+    totalDeposited: number | null
+    totalPaidOut: number | null
+    currentBalance: number | null
+    reservedBalance: number | null
+    availableBalance: number | null
   }
   employees: {
     total: number
-    departmentDistribution: Record<string, { count: number; payroll: number }>
+    departmentDistribution: Record<string, { count: number; payroll: number }> | null
   }
-  trends: Array<{ month: string; deposits: number; payroll: number }>
+  trends: Array<{ month: string; deposits: number; payroll: number }> | null
 }
 
 export type SystemStatus = {

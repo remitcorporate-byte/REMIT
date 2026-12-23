@@ -371,7 +371,7 @@ export async function processPayroll(data: ProcessPayrollData) {
         status: finalStatus,
         ...(finalStatus !== 'PROCESSING' && { processedDate: new Date() }),
         processingHeartbeatAt: null,
-        failureReason: failCount > 0 ? `${failCount} employee transfers failed` : unknownCount > 0 ? `${unknownCount} employee transfers need reconciliation` : null,
+        failureReason: failCount > 0 ? `${failCount} employee transfer${failCount === 1 ? '' : 's'} failed` : unknownCount > 0 ? `${unknownCount} employee transfer${unknownCount === 1 ? ' needs' : 's need'} reconciliation` : null,
       },
     });
 

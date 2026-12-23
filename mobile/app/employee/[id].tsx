@@ -136,7 +136,7 @@ export default function EmployeeDetailsScreen() {
           <Info label="Frequency" styles={styles} value={labelFor(data.paymentFrequency)} />
           <Info label="Next payment" styles={styles} value={formatDate(data.nextPaymentDate)} />
           <Info label="Bank" styles={styles} value={data.bankName} />
-          <Info label="Account" styles={styles} value={'••••' + data.accountNumber.slice(-4)} />
+          <Info label="Account" styles={styles} value={'****' + (data.accountNumberLast4 || data.accountNumber?.slice(-4) || '****')} />
           {can('employee.manage') ? (
             <View style={styles.row}>
               <Button onPress={startEdit} title="Edit employee" />

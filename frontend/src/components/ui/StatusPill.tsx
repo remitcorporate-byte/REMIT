@@ -1,6 +1,6 @@
-import { clsx } from 'clsx'
-import { labelFor } from '../../labels'
+import { Badge } from '@/components/shadcn/badge'
+import { labelFor, statusBadgeVariant } from '@/labels'
 
 export function StatusPill({ value }: { value: string }) {
-  return <span className={clsx('status-pill', `status-${value.toLowerCase()}`)}>{labelFor(value)}</span>
+  return <Badge variant={statusBadgeVariant(value)}>{labelFor(value)}</Badge>
 }

@@ -57,7 +57,7 @@ async function main() {
       email: financeEmail,
       firstName: 'Finance',
       lastName: 'Approver',
-      role: 'FINANCE',
+      role: 'ADMIN',
       password: financePassword,
     },
     ownerAuth

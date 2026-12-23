@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma';
 import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../middleware/errorHandler';
 import { getPaginationParams, paginatedResponse } from '../utils/formatters';
+import { roleHasPermission } from '../auth/permissions';
 
 
 // @desc    Get all transactions
@@ -57,6 +58,8 @@ export const getTransaction = async (req: Request, res: Response, next: NextFunc
       throw new AppError('No company associated with this user', 400);
     }
 
+    const canReadWallet = roleHasPermission(req.user.role, 'wallet.read');
+    const canReadEmployees = roleHasPermission(req.user.role, 'employee.read');
     const transaction = await prisma.transaction.findFirst({
       where: {
         id: req.params.id as string,
@@ -64,11 +67,17 @@ export const getTransaction = async (req: Request, res: Response, next: NextFunc
       },
       include: {
         employee: {
-          select: { firstName: true, lastName: true, email: true },
+          select: {
+            firstName: true,
+            lastName: true,
+            ...(canReadEmployees ? { email: true } : {}),
+          },
         },
-        wallet: {
-          select: { balance: true, currency: true },
-        },
+        wallet: canReadWallet
+          ? {
+              select: { balance: true, currency: true },
+            }
+          : false,
       },
     });
 
@@ -78,7 +87,10 @@ export const getTransaction = async (req: Request, res: Response, next: NextFunc
 
     res.json({
       success: true,
-      data: transaction,
+      data: {
+        ...transaction,
+        wallet: canReadWallet ? (transaction as any).wallet ?? null : null,
+      },
     });
   } catch (error) {
     next(error);

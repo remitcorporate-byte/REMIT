@@ -9,7 +9,7 @@ import { API_URL, api, NOTIFICATIONS_KEY } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { Badge, Button, Card, ErrorMessage, PageHeading, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
-import { labelFor } from '@/src/lib/labels';
+import { labelFor, roleLabel } from '@/src/lib/labels';
 import { useTheme, type ThemeMode } from '@/src/theme/theme-provider';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
@@ -45,7 +45,7 @@ export default function MoreScreen() {
         <View style={styles.profileCopy}>
           <Text style={styles.name}>{user?.firstName} {user?.lastName}</Text>
           <Text style={styles.email}>{user?.email}</Text>
-          <Badge label={user?.role || 'User'} />
+          <Badge label={user ? roleLabel(user.role) : 'User'} />
         </View>
       </Card>
 
@@ -71,6 +71,9 @@ export default function MoreScreen() {
       </Card>
 
       <Card style={styles.menu}>
+        {can('payroll.approve') ? (
+          <MenuRow colors={colors} icon="fact-check" label="Approvals" onPress={() => router.push('/approvals' as never)} styles={styles} />
+        ) : null}
         {can('notification.read') ? (
           <MenuRow
             badge={unread.data ? String(unread.data) : undefined}
@@ -85,10 +88,10 @@ export default function MoreScreen() {
           <MenuRow colors={colors} icon="receipt-long" label="Transactions" onPress={() => router.push('/transactions')} styles={styles} />
         ) : null}
         {can('team.read') ? (
-          <MenuRow colors={colors} icon="groups" label="Team & access" onPress={() => router.push('/team' as never)} styles={styles} />
+          <MenuRow colors={colors} icon="groups" label="Team" onPress={() => router.push('/team' as never)} styles={styles} />
         ) : null}
         {can('audit.read') ? (
-          <MenuRow colors={colors} icon="history" label="Audit log" onPress={() => router.push('/audit' as never)} styles={styles} />
+          <MenuRow colors={colors} icon="history" label="Activity" onPress={() => router.push('/audit' as never)} styles={styles} />
         ) : null}
         <MenuRow colors={colors} icon="settings" label="Settings" onPress={() => router.push('/settings' as never)} styles={styles} />
         {can('support.read') ? <MenuRow colors={colors} icon="support-agent" label="Support" onPress={() => router.push('/support' as never)} styles={styles} /> : null}

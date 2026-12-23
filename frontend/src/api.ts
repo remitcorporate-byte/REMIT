@@ -1,4 +1,5 @@
 import type {
+  AssignableTeamRole,
   AuditLog,
   Bank,
   BankVerification,
@@ -14,7 +15,6 @@ import type {
   SupportTicketCategory,
   SupportTicketPriority,
   TeamMember,
-  TeamRole,
   Transaction,
   User,
   Wallet,
@@ -177,11 +177,11 @@ export const api = {
     email: string
     firstName: string
     lastName: string
-    role: Extract<TeamRole, 'ADMIN' | 'FINANCE' | 'VIEWER'>
+    role: AssignableTeamRole
     password?: string
   }) =>
     request<ApiResponse<TeamMember>>('/team/invite', { method: 'POST', body: JSON.stringify(input) }).then((r) => r.data),
-  updateTeamMemberRole: (id: string, role: Extract<TeamRole, 'ADMIN' | 'FINANCE' | 'VIEWER'>) =>
+  updateTeamMemberRole: (id: string, role: AssignableTeamRole) =>
     request<ApiResponse<TeamMember>>(`/team/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }).then((r) => r.data),
   deactivateTeamMember: (id: string) =>
     request<ApiResponse<TeamMember>>(`/team/${id}/deactivate`, { method: 'PUT' }).then((r) => r.data),
@@ -261,3 +261,6 @@ export const formatNaira = (kobo = 0) =>
 
 export const formatDate = (value?: string | null) =>
   value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : 'Not set'
+
+export const formatShortDate = (value?: string | null) =>
+  value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium' }).format(new Date(value)) : 'Not set'

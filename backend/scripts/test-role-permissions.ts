@@ -29,15 +29,19 @@ async function main() {
 
   const invitedRoles: Array<Exclude<Role, 'OWNER' | 'EMPLOYEE'>> = [
     'ADMIN',
-    'FINANCE',
+    'HR',
     'VIEWER',
   ];
-  const credentials = new Map<Role, { email: string; token: string }>();
-  credentials.set('OWNER', { email: ownerEmail, token: ownerToken });
+  const credentials = new Map<Role, { email: string; token: string; id: string }>();
+  credentials.set('OWNER', {
+    email: ownerEmail,
+    token: ownerToken,
+    id: registration.data.data.user.id,
+  });
 
   for (const role of invitedRoles) {
     const email = `role_${role.toLowerCase()}_${timestamp}@example.com`;
-    await axios.post(
+    const invited = await axios.post(
       `${BASE_URL}/team/invite`,
       {
         email,
@@ -49,11 +53,15 @@ async function main() {
       ownerAuth
     );
     const login = await axios.post(`${BASE_URL}/auth/login`, { email, password });
-    credentials.set(role, { email, token: login.data.data.token });
+    credentials.set(role, {
+      email,
+      token: login.data.data.token,
+      id: invited.data.data.id,
+    });
   }
 
   const employeeEmail = `role_employee_${timestamp}@example.com`;
-  await prisma.user.create({
+  const empUser = await prisma.user.create({
     data: {
       email: employeeEmail,
       password: await bcrypt.hash(password, 12),
@@ -70,9 +78,10 @@ async function main() {
   credentials.set('EMPLOYEE', {
     email: employeeEmail,
     token: employeeLogin.data.data.token,
+    id: empUser.id,
   });
 
-  for (const role of ['OWNER', 'ADMIN', 'FINANCE', 'VIEWER', 'EMPLOYEE'] as Role[]) {
+  for (const role of ['OWNER', 'ADMIN', 'HR', 'VIEWER', 'EMPLOYEE'] as Role[]) {
     const credential = credentials.get(role);
     assert(credential, `Missing test credential for ${role}`);
     const me = await axios.get(`${BASE_URL}/auth/me`, auth(credential.token));
@@ -82,29 +91,47 @@ async function main() {
       JSON.stringify(actual) === JSON.stringify(expected),
       `${role} received the wrong effective permissions`
     );
+    if (role === 'VIEWER' || role === 'EMPLOYEE') {
+      assert(me.data.data.company?.wallet === null, `${role} should not receive wallet on /auth/me`);
+    }
   }
 
   const admin = credentials.get('ADMIN')!;
-  const finance = credentials.get('FINANCE')!;
+  const hr = credentials.get('HR')!;
   const viewer = credentials.get('VIEWER')!;
   const employee = credentials.get('EMPLOYEE')!;
 
-  await expectStatus('admin employee list', 'get', '/employees?limit=10', admin.token, 200);
+  // Admin decides payroll but cannot prepare it or edit people
+  const missing = '00000000-0000-0000-0000-000000000000';
+  await expectStatus('admin approve reaches lookup', 'put', `/payrolls/${missing}/approve`, admin.token, 404, {});
   await expectStatus('admin wallet', 'get', '/wallet', admin.token, 200);
-  await expectStatus('admin team management denied', 'post', '/team/invite', admin.token, 403, {});
+  await expectStatus('admin payroll create denied', 'post', '/payrolls/drafts', admin.token, 403, {});
+  await expectStatus('admin employee create denied', 'post', '/employees', admin.token, 403, {});
+  await expectStatus('admin deposit denied', 'post', '/wallet/deposit', admin.token, 403, { amount: 100000 });
+  await expectStatus('admin team denied', 'get', '/team', admin.token, 403);
+  await expectStatus('hr approve denied', 'put', `/payrolls/${missing}/approve`, hr.token, 403, {});
 
-  await expectStatus('finance employee list', 'get', '/employees?limit=10', finance.token, 200);
-  await expectStatus('finance employee write denied', 'post', '/employees', finance.token, 403, {});
-  await expectStatus('finance wallet', 'get', '/wallet', finance.token, 200);
-  await expectStatus('finance company write denied', 'put', '/company', finance.token, 403, {});
-  await expectStatus('finance audit denied', 'get', '/company/audit-log', finance.token, 403);
+  // HR runs people and payroll, but not the workspace itself
+  await expectStatus('hr employee list', 'get', '/employees?limit=10', hr.token, 200);
+  await expectStatus('hr banks list', 'get', '/employees/banks', hr.token, 200);
+  await expectStatus('hr wallet', 'get', '/wallet', hr.token, 200);
+  await expectStatus('hr transactions', 'get', '/transactions?limit=10', hr.token, 200);
+  await expectStatus('hr payroll create reaches validation', 'post', '/payrolls/drafts', hr.token, 400, {});
+  await expectStatus('hr team denied', 'get', '/team', hr.token, 403);
+  await expectStatus('hr audit denied', 'get', '/company/audit-log', hr.token, 403);
+  await expectStatus('hr system status denied', 'get', '/company/system-status', hr.token, 403);
 
-  await expectStatus('viewer employee list', 'get', '/employees?limit=10', viewer.token, 200);
-  await expectStatus('viewer employee write denied', 'post', '/employees', viewer.token, 403, {});
+  // Viewer checks
+  await expectStatus('viewer employee list denied', 'get', '/employees?limit=10', viewer.token, 403);
+  await expectStatus('viewer team denied', 'get', '/team', viewer.token, 403);
+  await expectStatus('viewer system status denied', 'get', '/company/system-status', viewer.token, 403);
   await expectStatus('viewer payroll list', 'get', '/payrolls?limit=10', viewer.token, 200);
+  await expectStatus('viewer transactions list', 'get', '/transactions?limit=10', viewer.token, 200);
   await expectStatus('viewer wallet denied', 'get', '/wallet', viewer.token, 403);
   await expectStatus('viewer company write denied', 'put', '/company', viewer.token, 403, {});
+  await expectStatus('viewer support create denied', 'post', '/support/tickets', viewer.token, 403, {});
 
+  // Employee checks
   await expectStatus('employee alerts', 'get', '/notifications?limit=10', employee.token, 200);
   await expectStatus('employee dashboard denied', 'get', '/company/dashboard', employee.token, 403);
   await expectStatus('employee team denied', 'get', '/team', employee.token, 403);
