@@ -1,206 +1,284 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import {
-  ArrowDownRight,
-  ArrowRight,
-  Check,
-  CircleCheck,
-  Menu,
-  ShieldCheck,
-  X,
-} from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Check, ChevronRight, Menu, Minus, X } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ThemeToggle } from '../theme/ThemeContext'
+import { animateSections } from './landing/motion'
+import { ProductStage } from './landing/ProductStage'
+import { chapters, naira, people, RUN_TOTAL, storyAt } from './landing/story'
 import './landing.css'
 
 type AuthMode = 'login' | 'register'
 
-type LandingPageProps = {
-  onAuth: (mode: AuthMode) => void
+const statement = 'Salaries are the one payment nobody forgives you for getting wrong. So every naira has a status, an owner, and a record.'
+
+const roles = ['Owner', 'Admin', 'HR', 'Viewer']
+const permissions: Array<[string, boolean[]]> = [
+  ['Manage employees', [true, false, true, false]],
+  ['Fund the wallet', [true, false, true, false]],
+  ['Prepare payroll', [true, false, true, false]],
+  ['Approve payroll', [true, true, false, false]],
+  ['Decide who has access', [true, false, false, false]],
+  ['View reports', [true, true, true, true]],
+]
+
+const audit = [
+  ['Amaka prepared January payroll', '09:12'],
+  ['Ibrahim approved the run', '09:40'],
+  ['4 transfers confirmed', '09:43'],
+]
+
+function Brand() {
+  return <span className="lp-brand"><img src="/paymeo-mark.svg" alt="" width={28} height={28} />Paymeo</span>
 }
 
-const payrollRows = [
-  ['Aisha Adeyemi', 'Product Designer', '₦850,000'],
-  ['Oluwatosin Ogunleye', 'Backend Engineer', '₦950,000'],
-  ['Blessing Anokwuru', 'Product Manager', '₦1,200,000'],
-  ['Ifeanyi Chukwu', 'Data Analyst', '₦650,000'],
-]
-
-const payrollSteps = [
-  ['01', 'Fund', 'Load the payroll wallet'],
-  ['02', 'Prepare', 'Confirm people and amounts'],
-  ['03', 'Approve', 'Release with the right role'],
-  ['04', 'Reconcile', 'See every final outcome'],
-]
-
-const permissions = [
-  ['Create payroll', true, true, true, false, false],
-  ['Approve payroll', true, true, true, false, false],
-  ['View wallet', true, true, true, true, true],
-  ['Manage team', true, true, false, false, false],
-]
-
-const roles = ['Owner', 'Admin', 'Finance', 'Viewer', 'Employee']
-
-function PaymeoMark() {
-  return (
-    <span className="paymeo-brand" aria-label="Paymeo">
-      <img src="/paymeo-mark.svg" alt="Paymeo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
-      <strong>PAYMEO</strong>
-    </span>
-  )
+/** Decorative photography: the text beside it carries the meaning. */
+function Photo({ name, width, height, sizes }: { name: string; width: number; height: number; sizes: string }) {
+  return <img src={`/landing/${name}.webp`} srcSet={`/landing/${name}-760.webp 760w, /landing/${name}.webp ${width}w`} sizes={sizes} width={width} height={height} alt="" loading="lazy" decoding="async" />
 }
 
-export function LandingPage({ onAuth }: LandingPageProps) {
+export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
   const root = useRef<HTMLDivElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButton.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
 
   useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const element = root.current
+    if (!element) return
+    const media = gsap.matchMedia(element)
 
-    const context = gsap.context(() => {
-      gsap.timeline({ defaults: { ease: 'power3.out' } })
-        .from('.landing-nav', { y: -20, opacity: 0, duration: 0.65 })
-        .from('.landing-hero-copy > *', { y: 30, opacity: 0, stagger: 0.08, duration: 0.65 }, '-=0.3')
-        .from('.payroll-preview', { x: 55, opacity: 0, duration: 0.85 }, '-=0.7')
+    // Without motion, or on screens too short to pin, the CSS shows every chapter stacked in its final state.
+    media.add('(prefers-reduced-motion: no-preference) and (min-height: 600px)', () => {
+      element.classList.add('has-motion')
+      const find = <T extends HTMLElement = HTMLElement>(selector: string) => element.querySelector<T>(selector)!
+      const findAll = (selector: string) => Array.from(element.querySelectorAll<HTMLElement>(selector))
 
-      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((element) => {
-        gsap.from(element, {
-          y: 42,
-          opacity: 0,
-          duration: 0.75,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: element, start: 'top 86%', once: true },
+      const restoreSections = animateSections(element)
+
+      const nodes = {
+        available: find('[data-available]'), reserved: find('[data-reserved]'), total: find('[data-total]'),
+        status: find('[data-status]'), rail: find('[data-rail]'), approval: find('[data-approval]'),
+        wallet: find('[data-wallet]'), joins: findAll('[data-joins]'),
+        people: findAll('[data-person]'), marks: findAll('[data-person-status]'),
+        digits: findAll('[data-digit]'), chapters: findAll('[data-chapter]'),
+      }
+      const render = (progress: number) => {
+        const state = storyAt(progress)
+        nodes.available.textContent = naira(state.available)
+        nodes.reserved.textContent = naira(state.reserved)
+        nodes.total.textContent = naira(state.total)
+        nodes.status.textContent = state.status
+        nodes.status.dataset.tone = state.status
+        nodes.rail.style.transform = `scaleY(${state.rail})`
+        const apart = 1 - state.run
+        nodes.wallet.style.transform = `translateY(${apart * 150}%) scale(${1 + apart * 0.05})`
+        nodes.joins.forEach((node) => {
+          node.style.opacity = String(state.run)
+          node.style.transform = `translateY(${apart * 60}px)`
         })
+        nodes.approval.style.opacity = String(state.approval)
+        nodes.approval.style.transform = `translate(-50%, -50%) scale(${0.96 + state.approval * 0.04})`
+        nodes.people.forEach((node, index) => {
+          node.style.opacity = String(state.rows[index])
+          node.style.transform = `translateY(${(1 - state.rows[index]) * 18}px)`
+        })
+        nodes.marks.forEach((node, index) => node.classList.toggle('is-paid', state.paid[index]))
+        nodes.digits.forEach((node, index) => { node.style.opacity = index < state.digits ? '1' : '0' })
+        nodes.chapters.forEach((node, index) => node.classList.toggle('is-active', index === state.chapter))
+      }
+      render(0)
+      const playhead = { value: 0 }
+      gsap.to(playhead, {
+        value: 1, ease: 'none', onUpdate: () => render(playhead.value),
+        scrollTrigger: { trigger: '.lp-story', start: 'top top', end: 'bottom bottom', scrub: 0.35 },
       })
-    }, root)
 
-    return () => context.revert()
+      return () => {
+        element.classList.remove('has-motion')
+        restoreSections()
+        const final = storyAt(1)
+        nodes.available.textContent = naira(final.available)
+        nodes.reserved.textContent = naira(final.reserved)
+        nodes.total.textContent = naira(final.total)
+        nodes.status.textContent = final.status
+        nodes.status.dataset.tone = final.status
+        nodes.marks.forEach((node) => node.classList.add('is-paid'))
+        ;[nodes.wallet, nodes.rail, nodes.approval, ...nodes.joins, ...nodes.people, ...nodes.digits].forEach((node) => node.removeAttribute('style'))
+      }
+    })
+
+    // Web fonts change text height, which moves every trigger below it.
+    let live = true
+    void document.fonts?.ready.then(() => { if (live) ScrollTrigger.refresh() })
+    return () => { live = false; media.revert() }
   }, [])
 
-  const navigateTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  const goTo = (id: string) => {
     setMenuOpen(false)
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })
   }
+
+  const links = [['product', 'Product'], ['how-it-works', 'How it works'], ['security', 'Security']]
 
   return (
     <div className="landing" ref={root}>
-      <header className="landing-nav">
-        <button className="landing-brand-button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          <PaymeoMark />
-        </button>
-        <nav className={menuOpen ? 'landing-nav-links is-open' : 'landing-nav-links'} aria-label="Main navigation">
-          <button onClick={() => navigateTo('product')}>Product</button>
-          <button onClick={() => navigateTo('how-it-works')}>How it works</button>
-          <button onClick={() => navigateTo('security')}>Security</button>
-        </nav>
-        <div className="landing-nav-actions">
-          <ThemeToggle variant="landing" />
-          <button className="landing-button landing-button-quiet" onClick={() => onAuth('login')}>Sign in</button>
-          <button className="landing-button landing-button-primary" onClick={() => onAuth('register')}>Run payroll</button>
+      <header className={`lp-nav${scrolled || menuOpen ? ' is-solid' : ''}`}>
+        <div className="lp-nav-inner">
+          <button className="lp-home" aria-label="Paymeo, back to top" onClick={() => goTo('product')}><Brand /></button>
+          <nav aria-label="Main navigation">{links.map(([id, label]) => <button key={id} onClick={() => goTo(id)}>{label}</button>)}</nav>
+          <div className="lp-nav-actions">
+            <ThemeToggle variant="landing" />
+            <button className="lp-signin" onClick={() => onAuth('login')}>Sign in</button>
+            <button className="lp-pill is-small" onClick={() => onAuth('register')}>Get started</button>
+            <button ref={menuButton} className="lp-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="lp-mobile-menu" onClick={() => setMenuOpen(!menuOpen)}>
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
-        <button className="landing-menu-button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
-          {menuOpen ? <X /> : <Menu />}
-        </button>
+        {menuOpen && (
+          <nav id="lp-mobile-menu" className="lp-mobile" aria-label="Mobile navigation">
+            {links.map(([id, label]) => <button key={id} onClick={() => goTo(id)}>{label}</button>)}
+            <button onClick={() => onAuth('login')}>Sign in</button>
+          </nav>
+        )}
       </header>
 
       <main>
-        <section className="landing-hero" id="product">
-          <div className="landing-hero-copy">
-            <h1>Payroll that <span>lands.</span><br />Every time.</h1>
-            <p>Fund, approve, pay, and reconcile your team from one controlled workspace.</p>
-            <div className="landing-hero-actions">
-              <button className="landing-button landing-button-primary" onClick={() => onAuth('register')}>Run payroll <ArrowRight size={18} /></button>
-              <button className="landing-button landing-button-outline" onClick={() => navigateTo('how-it-works')}>See how it works <ArrowDownRight size={18} /></button>
+        <section className="lp-hero" id="product">
+          <h1 aria-label="Payday, handled.">{['Payday,', 'handled.'].map((word) => <span key={word} aria-hidden="true"><span>{word}</span></span>)}</h1>
+          <p>Fund the wallet, approve the run, and watch every salary land.</p>
+          <div className="lp-actions">
+            <button className="lp-pill" onClick={() => onAuth('register')}>Get started</button>
+            <button className="lp-link" onClick={() => goTo('how-it-works')}>See how it works <ChevronRight size={18} /></button>
+          </div>
+          <div className="lp-window-wrap" aria-hidden="true">
+            <div className="lp-window">
+              <aside><Brand />{['Home', 'Approvals', 'Money', 'People', 'Payroll', 'Activity'].map((item, index) => <span key={item} className={index === 0 ? 'is-active' : ''}>{item}</span>)}</aside>
+              <div className="lp-window-main">
+                <div className="lp-decision">
+                  <div><small>Waiting for you</small><strong>{naira(RUN_TOTAL)}</strong><span>January payroll, 4 people, prepared by Amaka</span></div>
+                  <b>Review</b>
+                </div>
+                <div className="lp-figures">
+                  <div><small>Available</small><strong>{naira(8_450_000)}</strong></div>
+                  <div><small>Reserved</small><strong>{naira(0)}</strong></div>
+                  <div><small>Next payday</small><strong>25 January</strong></div>
+                </div>
+                <ul>{people.map((person) => <li key={person.name}><img src={person.photo} alt="" width={34} height={34} /><span>{person.name}</span><small>{person.role}</small><strong>{naira(person.amount)}</strong></li>)}</ul>
+              </div>
             </div>
           </div>
+        </section>
 
-          <div className="payroll-preview" aria-label="Paymeo payroll overview preview">
-            <div className="preview-sidebar">
-              <PaymeoMark />
-              {['Overview', 'Wallet', 'Employees', 'Payroll', 'Approvals', 'Reconciliation'].map((item, index) => (
-                <span className={index === 0 ? 'is-active' : ''} key={item}>{item}</span>
+        <section className="lp-story" id="how-it-works" aria-label="How it works">
+          <div className="lp-story-sticky">
+            <div className="lp-chapters">
+              {chapters.map((chapter, index) => (
+                <article key={chapter.title} data-chapter className={index === 0 ? 'is-active' : ''}>
+                  <h2>{chapter.title}</h2><p>{chapter.body}</p>
+                </article>
               ))}
-              <small>Acme Ltd.</small>
             </div>
-            <div className="preview-main">
-              <div className="preview-heading"><h2>Payroll overview</h2><button>Review payroll</button></div>
-              <div className="preview-stats">
-                <div className="is-mint"><small>Ready to approve</small><strong>12 employees</strong></div>
-                <div className="is-blue"><small>Payroll amount</small><strong>₦8,450,000</strong></div>
-                <div><small>Approval progress</small><strong>2 of 3</strong><span className="progress"><i /></span></div>
+            <ProductStage />
+          </div>
+        </section>
+
+        <section className="lp-statement">
+          <div className="lp-statement-sticky">
+            <div className="lp-statement-photo">
+              <Photo name="team" width={1344} height={756} sizes="max(100vw, 178vh)" />
+              <div className="lp-statement-shade" />
+            </div>
+            <p>{statement.split(' ').map((word, index) => <span key={index}>{word} </span>)}</p>
+          </div>
+        </section>
+
+        <section className="lp-tiles" id="security">
+          <h2 data-rise>Built for the careful part.</h2>
+          <div className="lp-bento">
+            <article>
+              <div><h3>Approval takes a code.</h3><p>Releasing a run needs a one-time code sent to the approver's email. A password alone is not enough.</p></div>
+              <div className="lp-code" aria-hidden="true">{['4', '0', '9', '2', '7', '1'].map((digit, index) => <span key={index}>{digit}</span>)}</div>
+            </article>
+            <article>
+              <div><h3>Who did what, and when.</h3><p>Every decision leaves a line in the activity log.</p></div>
+              <ul className="lp-audit" aria-hidden="true"><i className="lp-audit-line" />{audit.map(([text, time]) => <li key={text}><span>{text}</span><time>{time}</time></li>)}</ul>
+            </article>
+            <article className="lp-tile-image">
+              <div><h3>Set aside means set aside.</h3><p>Approved payroll is reserved, so it cannot be promised twice.</p></div>
+              <div className="lp-tile-photo"><Photo name="reserve" width={1152} height={864} sizes="(max-width: 860px) 100vw, 540px" /></div>
+            </article>
+            <article className="lp-tile-image is-warm">
+              <div><h3>Failed is not lost.</h3><p>If a bank rejects a transfer, the money returns to your wallet with its own record.</p></div>
+              <div className="lp-tile-photo"><Photo name="return" width={1152} height={864} sizes="(max-width: 860px) 100vw, 540px" /></div>
+              <div className="lp-refund" aria-hidden="true"><strong data-refund>+{naira(650_000)}</strong><small>Returned to wallet</small></div>
+            </article>
+            <article className="lp-tile-phone">
+              <div><h3>Approve from anywhere.</h3><p>The Paymeo mobile app puts the decision in your pocket. Check who is being paid, see that the wallet covers it, and release the run.</p></div>
+              <div className="lp-phone" aria-hidden="true">
+                <img src="/landing/phone.webp" alt="" loading="lazy" decoding="async" width={436} height={936} />
+                <div className="lp-phone-screen">
+                  <small>Waiting for you</small><strong>{naira(RUN_TOTAL)}</strong><span>January payroll, 4 people</span>
+                  <ul>{people.map((person) => <li key={person.name}><img src={person.photo} alt="" width={28} height={28} />{person.name}<em>{naira(person.amount)}</em></li>)}</ul>
+                  <b>Approve</b>
+                  <div className="lp-phone-done"><Check size={34} strokeWidth={2.6} /><strong>Approved</strong><span>{naira(RUN_TOTAL)} set aside</span></div>
+                </div>
               </div>
-              <div className="preview-table">
-                <div className="preview-table-head"><span>Employee</span><span>Role</span><span>Net pay</span><span>Status</span></div>
-                {payrollRows.map(([name, role, amount], index) => (
-                  <div className="preview-row" key={name}>
-                    <span><i>{name.split(' ').map((part) => part[0]).join('')}</i>{name}</span>
-                    <span>{role}</span><span>{amount}</span><span><em>{index < 3 ? 'Ready' : 'Review'}</em></span>
-                  </div>
+            </article>
+          </div>
+        </section>
+
+        <section className="lp-roles">
+          <h2 data-rise>Everyone sees only<br />what they should.</h2>
+          <p data-rise>HR prepares the payroll. An admin approves it.</p>
+          <div className="lp-table" tabIndex={0} role="region" aria-label="Permissions by role">
+            <table>
+              <thead><tr><th scope="col">Can they</th>{roles.map((role) => <th scope="col" key={role} data-role={role}>{role}</th>)}</tr></thead>
+              <tbody>
+                {permissions.map(([label, values]) => (
+                  <tr key={label}><th scope="row">{label}</th>{values.map((allowed, index) => (
+                    <td key={roles[index]} data-role={roles[index]}>{allowed ? <Check size={19} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}<span className="lp-sr">{allowed ? 'Yes' : 'No'}</span></td>
+                  ))}</tr>
                 ))}
-              </div>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="lp-close">
+          <Photo name="closing" width={1344} height={756} sizes="max(100vw, 178vh)" />
+          <div className="lp-close-copy">
+            <h2>Make the next payday<br />the easy one.</h2>
+            <div className="lp-actions">
+              <button className="lp-pill" onClick={() => onAuth('register')}>Get started</button>
+              <button className="lp-link" onClick={() => onAuth('login')}>Sign in <ChevronRight size={18} /></button>
             </div>
-          </div>
-        </section>
-
-        <section className="landing-flow" id="how-it-works">
-          <div className="landing-section-heading" data-reveal>
-            <h2>One run. Full control.</h2>
-            <p>Every stage of payroll stays connected, visible, and accountable.</p>
-          </div>
-          <div className="landing-flow-track" data-reveal>
-            {payrollSteps.map(([number, title, detail], index) => (
-              <article className="landing-step" key={number}>
-                <div><strong>{number}</strong>{index < payrollSteps.length - 1 && <ArrowRight aria-hidden="true" />}</div>
-                <h3>{title}</h3><p>{detail}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-control">
-          <div className="landing-control-copy" data-reveal>
-            <h2>The right access<br />at the right moment.</h2>
-            <p>Owners set policy. Finance prepares. Approvers release. Every role sees only what it needs.</p>
-          </div>
-          <div className="role-matrix" data-reveal>
-            <div className="role-row role-head"><span>Permission</span>{roles.map((role) => <strong key={role}>{role}</strong>)}</div>
-            {permissions.map(([label, ...values]) => (
-              <div className={label === 'Approve payroll' ? 'role-row is-highlighted' : 'role-row'} key={String(label)}>
-                <span>{label}</span>{values.map((allowed, index) => <i key={roles[index]}>{allowed ? <Check size={18} /> : '—'}</i>)}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-security" id="security">
-          {([
-            ['Permission-based access', ShieldCheck],
-            ['Signed Paystack webhooks', CircleCheck],
-            ['Durable payroll processing', CircleCheck],
-            ['Transfer reconciliation', CircleCheck],
-          ] as const).map(([label, Icon]) => (
-            <div key={String(label)}><span><Icon size={22} /></span><strong>{label}</strong></div>
-          ))}
-        </section>
-
-        <section className="landing-closing">
-          <div data-reveal><h2>Make the next payday<br />feel routine.</h2><p>Set up your workspace and run payroll with confidence.</p></div>
-          <div className="landing-closing-actions">
-            <button className="landing-button landing-button-primary" onClick={() => onAuth('register')}>Run payroll</button>
-            <button className="landing-button landing-button-outline" onClick={() => onAuth('login')}>Sign in</button>
           </div>
         </section>
       </main>
 
-      <footer className="landing-footer">
-        <PaymeoMark />
-        <button onClick={() => navigateTo('product')}>Product</button>
-        <button onClick={() => navigateTo('security')}>Security</button>
-        <a href={`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'}/health`}>API status</a>
-        <small>Payroll operations for Nigerian companies.</small>
-      </footer>
+      <footer className="lp-footer"><Brand /><p>Payroll for Nigerian companies. Payments are processed by Paystack.</p></footer>
     </div>
   )
 }

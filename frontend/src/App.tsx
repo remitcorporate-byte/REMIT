@@ -3,13 +3,13 @@ import { AuthScreen } from './pages/AuthScreen'
 import { LoadingState } from './components/ui/LoadingState'
 import { useAuth } from './auth/AuthContext'
 import { appNavigation, type View } from './navigation/appNavigation'
-import { LandingPage } from './pages/LandingPage'
 import { EmployeeWebBoundary } from './pages/EmployeeWebBoundary'
 import { PasswordRecoveryPage } from './pages/PasswordRecoveryPage'
 
 type PublicView = 'landing' | 'auth'
 type AuthMode = 'login' | 'register'
 
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
 const AppShell = lazy(() => import('./layouts/AppShell').then((module) => ({ default: module.AppShell })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
 const EmployeesPage = lazy(() => import('./pages/EmployeesPage').then((module) => ({ default: module.EmployeesPage })))
@@ -55,10 +55,15 @@ function TenantApp() {
 
   if (!user) {
     if (publicView === 'landing') {
-      return <LandingPage onAuth={(mode) => {
-        setAuthMode(mode)
-        setPublicView('auth')
-      }} />
+      return (
+        <Suspense fallback={<LoadingState label="Loading Paymeo..." fullScreen />}>
+          <LandingPage onAuth={(mode) => {
+            setAuthMode(mode)
+            setPublicView('auth')
+            window.scrollTo(0, 0)
+          }} />
+        </Suspense>
+      )
     }
     return (
       <AuthScreen
