@@ -31,3 +31,11 @@
 :root[data-theme="dark"] .auth-mobile-brand .auth-brand,
 :root[data-theme="dark"] .auth-mobile-brand button { color: #f1f6ff; }
 :root[data-theme="dark"] .auth-page .flex.gap-3 { border-color: rgba(239,68,68,.38)!important; background: rgba(239,68,68,.16)!important; color: #fca5a5!important; }
+
+.auth-agree { margin: 0; color: #52637a; font-size: .84rem; line-height: 1.55; }
+.auth-agree a { color: var(--blue); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.auth-legal { justify-content: center; margin-top: .6rem; }
+.auth-legal a { display: inline-flex; min-height: 44px; align-items: center; color: #52637a; font-size: .8rem; }
+.auth-legal a:hover { text-decoration: underline; text-underline-offset: 4px; }
+:root[data-theme="dark"] .auth-agree, :root[data-theme="dark"] .auth-legal a { color: #8ea5c7; }
+:root[data-theme="dark"] .auth-agree a { color: #5ca0ff; }

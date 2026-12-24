@@ -4,6 +4,7 @@ import { api, authStore } from '../api'
 import type { User } from '../types'
 import { Notice } from '../components/ui/Notice'
 import { ThemeToggle } from '../theme/ThemeContext'
+import { LegalLinks } from '../legal/LegalLinks'
 import './auth.css'
 
 type Mode = 'login' | 'register'
@@ -93,6 +94,9 @@ export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {
             <button className="auth-submit" disabled={loading}>
               {loading ? <Loader2 className="animate-spin" size={19} /> : <>{mode === 'login' ? 'Sign in' : 'Create workspace'} <ArrowRight size={19} /></>}
             </button>
+            {mode === 'register' && (
+              <p className="auth-agree">By creating a workspace, you agree to the <a href="/terms" target="_blank" rel="noopener">terms of use</a> for your company. Our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a> explains how we handle personal data.</p>
+            )}
           </form>
 
           <p className="auth-switch">
@@ -101,6 +105,7 @@ export function AuthScreen({ onAuthed, initialMode = 'login', onBack }: {
           </p>
           {mode === 'login' && <p className="auth-switch"><a href="/?forgot=1">Forgot password?</a></p>}
           <span className="auth-trust"><LockKeyhole size={17} /> Protected by role-based access</span>
+          <LegalLinks className="auth-legal" newTab />
         </div>
       </section>
     </main>

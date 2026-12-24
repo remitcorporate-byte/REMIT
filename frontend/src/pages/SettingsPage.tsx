@@ -1,3 +1,4 @@
+import { LegalLinks } from '../legal/LegalLinks'
 import { useEffect, useState } from 'react'
 import { Building2, KeyRound, Laptop, LogOut, User as UserIcon } from 'lucide-react'
 import { api, formatDate } from '@/api'
@@ -324,6 +325,8 @@ export function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <LegalLinks className="flex gap-5 text-sm text-muted-foreground [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:underline" newTab />
 
       <AlertDialog open={logoutAllOpen} onOpenChange={setLogoutAllOpen}>
         <AlertDialogContent>

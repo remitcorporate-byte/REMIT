@@ -11,6 +11,9 @@ import {
 } from './navigation/appNavigation'
 import { EmployeeWebBoundary } from './pages/EmployeeWebBoundary'
 import { PasswordRecoveryPage } from './pages/PasswordRecoveryPage'
+import { CookieNotice } from './legal/CookieNotice'
+import { legalPathFrom } from './legal/documents'
+import { LegalPage } from './legal/LegalPage'
 
 type PublicView = 'landing' | 'auth'
 type AuthMode = 'login' | 'register'
@@ -31,6 +34,12 @@ const SupportPage = lazy(() => import('./pages/SupportPage').then((module) => ({
 const PlatformConsole = lazy(() => import('./platform/PlatformConsole').then((module) => ({ default: module.PlatformConsole })))
 
 export default function App() {
+  const legalPath = legalPathFrom(window.location.pathname)
+  if (legalPath) return <>{legalPath !== '/cookies' && <CookieNotice />}<LegalPage path={legalPath} /></>
+  return <><CookieNotice /><Workspace /></>
+}
+
+function Workspace() {
   if (window.location.pathname.startsWith('/console')) {
     return (
       <Suspense fallback={<LoadingState label="Loading Platform Console..." fullScreen />}>

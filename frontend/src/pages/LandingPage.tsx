@@ -6,6 +6,7 @@ import { ThemeToggle } from '../theme/ThemeContext'
 import { animateSections } from './landing/motion'
 import { ProductStage } from './landing/ProductStage'
 import { chapters, naira, people, RUN_TOTAL, storyAt } from './landing/story'
+import { LegalLinks } from '../legal/LegalLinks'
 import './landing.css'
 
 type AuthMode = 'login' | 'register'
@@ -317,7 +318,7 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
         </section>
       </main>
 
-      <footer className="lp-footer"><Brand /><p>Payroll for Nigerian companies. Payments are processed by Paystack.</p></footer>
+      <footer className="lp-footer"><Brand /><p>Payroll for Nigerian companies. Payments are processed by Paystack.</p><LegalLinks className="lp-legal" /></footer>
     </div>
   )
 }

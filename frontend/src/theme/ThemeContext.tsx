@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Moon, Sun } from 'lucide-react'
+import { THEME_KEY, useCookieChoice } from '../legal/cookieChoice'
 
 export type Theme = 'light' | 'dark'
-
-const STORAGE_KEY = 'paymeo-theme'
 
 type ThemeContextValue = {
   theme: Theme
@@ -16,7 +15,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'light'
-  const stored = window.localStorage.getItem(STORAGE_KEY)
+  const stored = window.localStorage.getItem(THEME_KEY)
   if (stored === 'light' || stored === 'dark') return stored
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -30,15 +29,17 @@ function applyTheme(theme: Theme) {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme)
+  const cookieChoice = useCookieChoice()
 
   useEffect(() => {
     applyTheme(theme)
+    if (cookieChoice !== 'all') return
     try {
-      window.localStorage.setItem(STORAGE_KEY, theme)
+      window.localStorage.setItem(THEME_KEY, theme)
     } catch {
       // Ignore storage errors in restricted contexts
     }
-  }, [theme])
+  }, [theme, cookieChoice])
 
   const setTheme = (next: Theme) => setThemeState(next)
   const toggleTheme = () => setThemeState((current) => (current === 'dark' ? 'light' : 'dark'))
