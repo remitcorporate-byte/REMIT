@@ -20,6 +20,7 @@ router.get('/companies', permit('company.read'), consoleController.companies);
 router.get('/companies/:id', permit('company.read'), consoleController.companyDetail);
 router.post('/companies/:id/suspend', permit('company.suspend'), consoleController.suspension(false));
 router.post('/companies/:id/reactivate', permit('company.suspend'), consoleController.suspension(true));
+router.post('/companies/:id/plan', permit('company.plan'), consoleController.changePlan);
 router.get('/payrolls', permit('payroll.read'), consoleController.payrolls);
 router.get('/payrolls/:id', permit('payroll.read'), consoleController.payrollDetail);
 router.get('/transactions', permit('transaction.read'), consoleController.transactions);

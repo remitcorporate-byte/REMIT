@@ -10,6 +10,7 @@ import { auditService } from '../services/audit.service';
 import { accountNumberLast4, decryptField, encryptField } from '../utils/crypto';
 import config from '../config';
 import { calculatePay } from '../payroll/payCalculator';
+import { assertDeductionsAllowed } from '../plans/planGuard';
 import { roleHasPermission } from '../auth/permissions';
 
 
@@ -173,6 +174,7 @@ export const createEmployee = async (req: Request, res: Response, next: NextFunc
     }
 
     const body = createEmployeeSchema.parse(req.body);
+    await assertDeductionsAllowed(req.user.companyId, body);
 
     // Check for duplicate email within company
     const existing = await prisma.employee.findUnique({
@@ -366,6 +368,7 @@ export const updateEmployee = async (req: Request, res: Response, next: NextFunc
     if (!existing) {
       throw new AppError('Employee not found', 404);
     }
+    await assertDeductionsAllowed(req.user.companyId, body, existing);
 
     // If bank details changed, update Paystack recipient
     let paystackRecipientCode = existing.paystackRecipientCode;

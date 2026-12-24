@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { api, formatNairaExact } from '@/src/api/client';
+import { useAuth } from '@/src/auth/auth-provider';
 import { ErrorMessage, Field } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { useColors } from '@/src/theme/theme-provider';
@@ -56,6 +57,8 @@ export function DeductionFields({ form, onChange, salary, paymentFrequency, save
   paymentFrequency: Employee['paymentFrequency'];
   saved?: Pick<Employee, 'payeEnabled' | 'pensionEnabled'>;
 }) {
+  const { user } = useAuth();
+  const locked = user?.company?.plan === 'STARTER' && !form.payeEnabled && !form.pensionEnabled;
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const input = {
@@ -80,8 +83,11 @@ export function DeductionFields({ form, onChange, salary, paymentFrequency, save
 
   return (
     <>
-      <Toggle hint="Worked out on the yearly salary" label="Take PAYE tax" onChange={(payeEnabled) => onChange({ payeEnabled })} styles={styles} value={form.payeEnabled} />
-      <Toggle hint="8% from the employee, plus 10% paid by the company" label="Take pension" onChange={(pensionEnabled) => onChange({ pensionEnabled })} styles={styles} value={form.pensionEnabled} />
+      <Toggle hint="Worked out on the yearly salary" label="Take PAYE tax" locked={locked} onChange={(payeEnabled) => onChange({ payeEnabled })} styles={styles} value={form.payeEnabled} />
+      <Toggle hint="8% from the employee, plus 10% paid by the company" label="Take pension" locked={locked} onChange={(pensionEnabled) => onChange({ pensionEnabled })} styles={styles} value={form.pensionEnabled} />
+      {locked ? (
+        <Text style={styles.label}>You need the Plus plan to use tax and pension. The company owner can get it on the Paymeo website.</Text>
+      ) : null}
       {turningOn ? (
         <Text style={styles.warning}>This lowers what they receive. Check that the salary is the figure before deductions.</Text>
       ) : null}
@@ -105,14 +111,14 @@ export function DeductionFields({ form, onChange, salary, paymentFrequency, save
 
 type Styles = ReturnType<typeof createStyles>;
 
-function Toggle({ label, hint, value, onChange, styles }: { label: string; hint: string; value: boolean; onChange: (value: boolean) => void; styles: Styles }) {
+function Toggle({ label, hint, value, locked, onChange, styles }: { label: string; hint: string; value: boolean; locked: boolean; onChange: (value: boolean) => void; styles: Styles }) {
   return (
     <View style={styles.toggle}>
       <View style={styles.toggleCopy}>
         <Text style={styles.toggleLabel}>{label}</Text>
         <Text style={styles.label}>{hint}</Text>
       </View>
-      <Switch accessibilityLabel={label} onValueChange={onChange} value={value} />
+      <Switch accessibilityLabel={label} disabled={locked} onValueChange={onChange} value={value} />
     </View>
   );
 }

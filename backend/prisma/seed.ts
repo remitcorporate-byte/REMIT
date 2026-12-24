@@ -105,6 +105,7 @@ async function main() {
 
   const company = await prisma.company.create({
     data: {
+      plan: 'PLUS',
       name: 'Lagoon Logistics Ltd',
       email: 'hello@lagoonlogistics.ng',
       phone: '+234 803 555 0142',

@@ -109,6 +109,12 @@ try {
         throw 'Role-permission interface tests failed.'
     }
 
+    Write-Host 'Running plan tests...'
+    & corepack pnpm exec ts-node scripts/test-plans.ts
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Plan tests failed.'
+    }
+
     Write-Host 'Running payroll worker durability tests...'
     & corepack pnpm exec ts-node scripts/test-payroll-worker-durability.ts
     if ($LASTEXITCODE -ne 0) {

@@ -206,6 +206,7 @@ model User {
   company          Company?         @relation(fields: [companyId], references: [id])
   ownedCompany     Company?         @relation("CompanyOwner")
   notifications    Notification[]
+  planPayments PlanPayment[]
   createdPayrolls  Payroll[]        @relation("PayrollCreatedBy")
   approvedPayrolls Payroll[]        @relation("PayrollApprovedBy")
   auditLogs        AuditLog[]
@@ -256,6 +257,34 @@ model OneTimeCode {
   @@index([expiresAt])
 }
 
+/// One month of a paid plan. Kept apart from wallet transactions: this money is Paymeo's, not the company's.
+model PlanPayment {
+  id          String            @id @default(uuid())
+  companyId   String
+  createdById String
+  plan        Plan
+  amount      Int // in kobo
+  employees   Int // company size the price was based on
+  status      TransactionStatus @default(PENDING)
+  reference   String            @unique
+  paidAt      DateTime?
+  periodStart DateTime?
+  periodEnd   DateTime?
+  checkedAt   DateTime?
+  createdAt   DateTime          @default(now())
+
+  company   Company @relation(fields: [companyId], references: [id])
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@index([companyId, status])
+  @@index([status, createdAt])
+}
+
+enum Plan {
+  STARTER
+  PLUS
+}
+
 model Company {
   id        String   @id @default(uuid())
   name      String
@@ -267,6 +296,9 @@ model Company {
   suspendedAt DateTime?
   suspendedReason String?
   suspendedById String?
+  plan          Plan     @default(STARTER)
+  planPaidUntil DateTime? // empty on Plus means Paymeo gave it with no end date
+  planReminder  Int       @default(0) // 1: told it ends soon, 2: told it ended
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -279,6 +311,7 @@ model Company {
   notifications  Notification[]
   auditLogs      AuditLog[]
   supportTickets SupportTicket[]
+  planPayments   PlanPayment[]
   suspendedBy PlatformUser? @relation("CompanySuspender", fields: [suspendedById], references: [id])
   platformAuditLogs PlatformAuditLog[]
 

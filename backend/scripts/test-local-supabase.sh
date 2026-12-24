@@ -54,6 +54,7 @@ for script in \
   scripts/test-webhook-idempotency.ts \
   scripts/test-payroll-approval.ts \
   scripts/test-role-permissions.ts \
+  scripts/test-plans.ts \
   scripts/test-payroll-worker-durability.ts \
   scripts/test-transfer-reconciliation.ts; do
   pnpm exec ts-node "$script"

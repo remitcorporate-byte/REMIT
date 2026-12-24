@@ -16,7 +16,8 @@ import type { Employee } from '@/src/types/api';
 type Frequency = Employee['paymentFrequency'];
 
 export default function NewEmployeeScreen() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const hasPlus = user?.company?.plan !== 'STARTER';
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const queryClient = useQueryClient();
@@ -36,8 +37,8 @@ export default function NewEmployeeScreen() {
     nextPaymentDate: '',
   });
   const [deductions, setDeductions] = useState<DeductionForm>({
-    payeEnabled: true,
-    pensionEnabled: true,
+    payeEnabled: hasPlus,
+    pensionEnabled: hasPlus,
     annualRent: '',
     taxId: '',
     pensionProvider: '',

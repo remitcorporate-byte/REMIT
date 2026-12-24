@@ -40,6 +40,7 @@ export type User = {
   permissions: Permission[];
   companyId?: string | null;
   companyName?: string;
+  company?: { plan?: 'STARTER' | 'PLUS' } | null;
 };
 
 export type TeamMember = {

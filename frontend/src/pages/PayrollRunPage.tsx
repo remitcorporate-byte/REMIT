@@ -4,6 +4,7 @@ import { api, formatDate, formatNaira, formatNairaExact } from '@/api'
 import { useAuth } from '@/auth/AuthContext'
 import { Can } from '@/auth/Can'
 import { DetailList } from '@/components/DetailList'
+import { PlusLocked } from '@/components/PlusLocked'
 import { ApprovalCodeDialog } from '@/components/ApprovalCodeDialog'
 import {
   AlertDialog,
@@ -24,10 +25,12 @@ import { Notice } from '@/components/ui/Notice'
 import { PageState } from '@/components/ui/PageState'
 import { openPayslip } from '@/payslip'
 import { useLoad } from '@/hooks/useLoad'
+import { usePlan } from '@/hooks/usePlan'
 import { getApprovalBlocker, labelFor, statusBadgeVariant } from '@/labels'
 
 export function PayrollRunPage({ payrollId }: { payrollId: string }) {
   const { user, can } = useAuth()
+  const { hasPlus } = usePlan()
   const canReadTeam = can('team.read')
   const payroll = useLoad(() => api.payroll(payrollId), [payrollId])
   const team = useLoad(() => (canReadTeam ? api.team() : Promise.resolve(null)), [canReadTeam])
@@ -101,6 +104,8 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
 
   const people = rows.length || data?.employeeCount || 0
   const showEarnings = rows.some((row) => row.grossAmount)
+  const hasDeductions = Boolean(data?.deductions && deductionsDue > 0)
+  const showLocked = !hasPlus && !hasDeductions && can('employee.read')
 
   return (
     <PageState loading={payroll.loading && !data} error={payroll.error} onRetry={payroll.reload}>
@@ -164,7 +169,7 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
             </Notice>
           ) : null}
 
-          <div className={`grid items-start gap-6 ${data.deductions && deductionsDue > 0 ? 'lg:grid-cols-2' : ''}`}>
+          <div className={`grid items-start gap-6 ${hasDeductions || showLocked ? 'lg:grid-cols-2' : ''}`}>
             <Card>
               <CardHeader><CardTitle>Summary</CardTitle></CardHeader>
               <CardContent>
@@ -214,6 +219,13 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
                   ) : null}
                 </CardContent>
               </Card>
+            ) : showLocked ? (
+              <PlusLocked
+                features={[
+                  { title: 'Tax and pension', detail: 'Paymeo works out both for everyone in the payroll.' },
+                  { title: 'Lists to file', detail: 'Download what to send to the tax office and pension providers.' },
+                ]}
+              />
             ) : null}
           </div>
 

@@ -6,6 +6,7 @@ import {
   getNavigationForRole,
   notificationsNavItem,
 } from './navigation/appNavigation'
+import { PlanBanner } from './components/PlanBanner'
 import { RouterProvider, useRouter } from './navigation/router'
 import { EmployeeWebBoundary } from './pages/EmployeeWebBoundary'
 import { PasswordRecoveryPage } from './pages/PasswordRecoveryPage'
@@ -23,6 +24,7 @@ const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage').then((module) =
 const EmployeesPage = lazy(() => import('./pages/EmployeesPage').then((module) => ({ default: module.EmployeesPage })))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
 const PayrollPage = lazy(() => import('./pages/PayrollPage').then((module) => ({ default: module.PayrollPage })))
+const PlanPage = lazy(() => import('./pages/PlanPage').then((module) => ({ default: module.PlanPage })))
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 const TeamPage = lazy(() => import('./pages/TeamPage').then((module) => ({ default: module.TeamPage })))
 const ActivityPage = lazy(() => import('./pages/ActivityPage').then((module) => ({ default: module.ActivityPage })))
@@ -118,6 +120,8 @@ function TenantApp() {
         return <NotificationsPage />
       case 'support':
         return <SupportPage />
+      case 'plan':
+        return <PlanPage />
       case 'settings':
         return <SettingsPage />
       default:
@@ -141,6 +145,7 @@ function TenantApp() {
             Your company account is suspended. Contact Paymeo support.
           </div>
         ) : null}
+        <PlanBanner />
         {renderPage()}
       </AppShell>
     </Suspense>

@@ -13,6 +13,7 @@ import { hashToken } from '../auth/tokens';
 import { sendEmail } from '../services/email.service';
 import { verifyHashedCode } from '../auth/otp';
 import { payrollLine, walletCost } from '../payroll/payrollMoney';
+import { assertDeductionsPaid } from '../plans/planGuard';
 import { visibleIdentifier } from './employee.controller';
 import { decryptField } from '../utils/crypto';
 import { getRolesWithPermission, roleHasPermission } from '../auth/permissions';
@@ -37,6 +38,7 @@ async function buildPayrollData(companyId: string, employeeIds: string[]) {
   if (employees.length !== employeeIds.length) {
     throw new AppError('One or more employees are invalid or inactive', 400);
   }
+  await assertDeductionsPaid(companyId, employees);
 
   const rows = employees.map(payrollLine);
   return {

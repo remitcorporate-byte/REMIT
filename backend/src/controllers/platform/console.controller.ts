@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
-import { Prisma, PlatformRole, SupportTicketStatus } from '@prisma/client';
+import { Plan, Prisma, PlatformRole, SupportTicketStatus } from '@prisma/client';
 import { z } from 'zod';
 import crypto from 'node:crypto';
 import { prisma } from '../../lib/prisma';
+import { planState } from '../../plans/plans';
 import { AppError } from '../../middleware/errorHandler';
 import { auditData } from '../../services/platformAudit.service';
 import { sendEmail } from '../../services/email.service';
@@ -25,11 +26,11 @@ export const companies = wrap(async (req, res) => {
   const p = page(req), take = size(req), search = String(req.query.search || '').trim(), status = req.query.status;
   if (status && !['active', 'suspended'].includes(String(status))) throw new AppError('Invalid status', 400);
   const where: Prisma.CompanyWhereInput = { ...(status && { isActive: status === 'active' }), ...(search && { OR: [{ name: { contains: search, mode: 'insensitive' } }, { email: { contains: search, mode: 'insensitive' } }] }) };
-  const [rows, total] = await Promise.all([prisma.company.findMany({ where, skip: (p - 1) * take, take, orderBy: { createdAt: req.query.sort === 'oldest' ? 'asc' : 'desc' }, select: { id: true, name: true, email: true, isActive: true, createdAt: true, suspendedAt: true, wallet: { select: { balance: true, reservedBalance: true } }, _count: { select: { employees: true, payrolls: true } } } }), prisma.company.count({ where })]);
+  const [rows, total] = await Promise.all([prisma.company.findMany({ where, skip: (p - 1) * take, take, orderBy: { createdAt: req.query.sort === 'oldest' ? 'asc' : 'desc' }, select: { id: true, name: true, email: true, isActive: true, plan: true, planPaidUntil: true, createdAt: true, suspendedAt: true, wallet: { select: { balance: true, reservedBalance: true } }, _count: { select: { employees: true, payrolls: true } } } }), prisma.company.count({ where })]);
   list(res, rows, total, p, take);
 });
 export const companyDetail = wrap(async (req, res) => {
-  const company = await prisma.company.findUnique({ where: { id: id(req) }, select: { id: true, name: true, email: true, phone: true, address: true, isActive: true, createdAt: true, suspendedAt: true, suspendedReason: true, suspendedBy: { select: { firstName: true, lastName: true } }, owner: { select: { firstName: true, lastName: true, email: true } }, users: { select: { id: true, firstName: true, lastName: true, email: true, role: true, isActive: true } }, wallet: { select: { balance: true, reservedBalance: true, currency: true } }, _count: { select: { employees: true, payrolls: true } }, payrolls: { take: 10, orderBy: { createdAt: 'desc' }, select: payrollSelect }, transactions: { take: 10, orderBy: { createdAt: 'desc' }, select: moneyTransaction }, supportTickets: { where: { status: { in: openStatuses } }, take: 20, orderBy: { lastMessageAt: 'desc' }, select: { id: true, reference: true, subject: true, status: true, priority: true } }, auditLogs: { take: 25, orderBy: { createdAt: 'desc' }, select: { id: true, action: true, entityType: true, entityId: true, metadata: true, createdAt: true } } } });
+  const company = await prisma.company.findUnique({ where: { id: id(req) }, select: { id: true, name: true, email: true, phone: true, address: true, isActive: true, plan: true, planPaidUntil: true, createdAt: true, suspendedAt: true, suspendedReason: true, suspendedBy: { select: { firstName: true, lastName: true } }, owner: { select: { firstName: true, lastName: true, email: true } }, users: { select: { id: true, firstName: true, lastName: true, email: true, role: true, isActive: true } }, wallet: { select: { balance: true, reservedBalance: true, currency: true } }, _count: { select: { employees: true, payrolls: true } }, payrolls: { take: 10, orderBy: { createdAt: 'desc' }, select: payrollSelect }, transactions: { take: 10, orderBy: { createdAt: 'desc' }, select: moneyTransaction }, supportTickets: { where: { status: { in: openStatuses } }, take: 20, orderBy: { lastMessageAt: 'desc' }, select: { id: true, reference: true, subject: true, status: true, priority: true } }, auditLogs: { take: 25, orderBy: { createdAt: 'desc' }, select: { id: true, action: true, entityType: true, entityId: true, metadata: true, createdAt: true } } } });
   if (!company) throw new AppError('Company not found', 404);
   await prisma.platformAuditLog.create({ data: auditData(req, 'COMPANY_VIEWED', 'Company', company.id, company.id) });
   res.json({ success: true, data: company });
@@ -43,6 +44,26 @@ export const suspension = (active: boolean) => wrap(async (req, res) => {
     const result = await tx.company.update({ where: { id: companyId }, data: { isActive: active, suspendedAt: active ? null : new Date(), suspendedReason: active ? null : reason, suspendedById: active ? null : req.platformUser!.id }, select: { id: true, isActive: true, suspendedAt: true, suspendedReason: true } });
     await tx.platformAuditLog.create({ data: auditData(req, active ? 'COMPANY_REACTIVATED' : 'COMPANY_SUSPENDED', 'Company', companyId, companyId, { reason }) });
     await tx.auditLog.create({ data: { companyId, action: active ? 'COMPANY_REACTIVATED' : 'COMPANY_SUSPENDED', entityType: 'Company', entityId: companyId, metadata: { reason } } });
+    return result;
+  });
+  res.json({ success: true, data: updated });
+});
+export const changePlan = wrap(async (req, res) => {
+  const companyId = id(req), { plan } = z.object({ plan: z.nativeEnum(Plan) }).parse(req.body);
+  const updated = await prisma.$transaction(async tx => {
+    const company = await tx.company.findUnique({ where: { id: companyId }, select: { plan: true, planPaidUntil: true } });
+    if (!company) throw new AppError('Company not found', 404);
+    const current = planState(company);
+    if (current.plan === plan) throw new AppError('Company is already on this plan', 409);
+    if (plan === 'STARTER') {
+      if (current.status === 'ACTIVE') throw new AppError('This company has paid for Plus. It returns to Starter by itself if it does not renew.', 409);
+      // Dropping the plan must never quietly change what someone is paid.
+      const taxed = await tx.employee.count({ where: { companyId, OR: [{ payeEnabled: true }, { pensionEnabled: true }] } });
+      if (taxed > 0) throw new AppError(`${taxed} ${taxed === 1 ? 'employee still has' : 'employees still have'} tax or pension switched on. The company must switch it off before moving to Starter.`, 409);
+    }
+    const result = await tx.company.update({ where: { id: companyId }, data: { plan, planPaidUntil: null, planReminder: 0 }, select: { id: true, plan: true, planPaidUntil: true } });
+    await tx.platformAuditLog.create({ data: auditData(req, 'COMPANY_PLAN_CHANGED', 'Company', companyId, companyId, { from: current.plan, to: plan }) });
+    await tx.auditLog.create({ data: { companyId, action: 'COMPANY_PLAN_CHANGED', entityType: 'Company', entityId: companyId, metadata: { from: current.plan, to: plan } } });
     return result;
   });
   res.json({ success: true, data: updated });

@@ -7,12 +7,14 @@ import { Button } from '@/components/shadcn/button'
 import { Card, CardContent } from '@/components/shadcn/card'
 import { Checkbox } from '@/components/shadcn/checkbox'
 import { toast } from '@/components/shadcn/sonner'
+import { PlusLocked } from '@/components/PlusLocked'
 import { Steps } from '@/components/Steps'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
 import { PageState } from '@/components/ui/PageState'
 import { useLoad } from '@/hooks/useLoad'
 import { usePayPreview } from '@/hooks/usePayPreview'
+import { usePlan } from '@/hooks/usePlan'
 import { labelFor } from '@/labels'
 import { useRouter } from '@/navigation/router'
 import type { Employee } from '@/types'
@@ -20,6 +22,10 @@ import type { Employee } from '@/types'
 const STEPS = ['Person', 'Pay', 'Bank account', 'Review']
 const [PERSON, PAY, BANK, REVIEW] = [0, 1, 2, 3]
 const PERIOD = { MONTHLY: 'month', BIWEEKLY: 'two weeks', WEEKLY: 'week' } as const
+const LOCKED_DEDUCTIONS = [
+  { title: 'Take PAYE tax', detail: 'Paymeo works out the tax and takes it from their pay.' },
+  { title: 'Take pension', detail: '8% from the employee, plus 10% paid by the company.' },
+]
 const toKobo = (naira: string) => Math.round(Number(naira || 0) * 100)
 
 export function EmployeeFormPage({ employeeId }: { employeeId?: string }) {
@@ -35,6 +41,8 @@ export function EmployeeFormPage({ employeeId }: { employeeId?: string }) {
 function EmployeeForm({ employee }: { employee: Employee | null }) {
   const { navigate, goBack } = useRouter()
   const banks = useLoad(api.banks)
+  const { hasPlus } = usePlan()
+  const showDeductions = hasPlus || Boolean(employee?.payeEnabled || employee?.pensionEnabled)
   const [step, setStep] = useState(PERSON)
   const [reached, setReached] = useState(PERSON)
   const [saving, setSaving] = useState(false)
@@ -52,9 +60,9 @@ function EmployeeForm({ employee }: { employee: Employee | null }) {
     salary: employee ? String(employee.salary / 100) : '',
     paymentFrequency: employee?.paymentFrequency || ('MONTHLY' as Employee['paymentFrequency']),
     nextPaymentDate: employee?.nextPaymentDate ? toDateTimeInput(employee.nextPaymentDate) : '',
-    // New staff start with both on; people already here keep what was saved.
-    payeEnabled: employee ? employee.payeEnabled : true,
-    pensionEnabled: employee ? employee.pensionEnabled : true,
+    // On Plus, new staff start with both on. People already here keep what was saved.
+    payeEnabled: employee ? employee.payeEnabled : hasPlus,
+    pensionEnabled: employee ? employee.pensionEnabled : hasPlus,
     annualRent: employee?.annualRent ? String(employee.annualRent / 100) : '',
     taxId: employee?.taxId || '',
     pensionProvider: employee?.pensionProvider || '',
@@ -186,32 +194,38 @@ function EmployeeForm({ employee }: { employee: Employee | null }) {
                 onChange={(nextPaymentDate) => update({ nextPaymentDate })}
               />
 
-              <Deduction
-                title="Take PAYE tax"
-                detail="Worked out on the yearly salary"
-                checked={form.payeEnabled}
-                onChange={(payeEnabled) => update({ payeEnabled })}
-              >
-                <Field label="Tax ID (optional)" value={form.taxId} onChange={(taxId) => update({ taxId })} autoComplete="off" />
-                <Field
-                  label="Yearly rent, if they gave proof (₦)"
-                  type="number"
-                  min="0"
-                  step="any"
-                  inputMode="decimal"
-                  value={form.annualRent}
-                  onChange={(annualRent) => update({ annualRent })}
-                />
-              </Deduction>
-              <Deduction
-                title="Take pension"
-                detail="8% from the employee, plus 10% paid by the company"
-                checked={form.pensionEnabled}
-                onChange={(pensionEnabled) => update({ pensionEnabled })}
-              >
-                <Field label="Pension provider (optional)" value={form.pensionProvider} onChange={(pensionProvider) => update({ pensionProvider })} />
-                <Field label="Pension number (optional)" value={form.pensionPin} onChange={(pensionPin) => update({ pensionPin })} autoComplete="off" />
-              </Deduction>
+              {showDeductions ? (
+                <>
+                  <Deduction
+                    title="Take PAYE tax"
+                    detail="Worked out on the yearly salary"
+                    checked={form.payeEnabled}
+                    onChange={(payeEnabled) => update({ payeEnabled })}
+                  >
+                    <Field label="Tax ID (optional)" value={form.taxId} onChange={(taxId) => update({ taxId })} autoComplete="off" />
+                    <Field
+                      label="Yearly rent, if they gave proof (₦)"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputMode="decimal"
+                      value={form.annualRent}
+                      onChange={(annualRent) => update({ annualRent })}
+                    />
+                  </Deduction>
+                  <Deduction
+                    title="Take pension"
+                    detail="8% from the employee, plus 10% paid by the company"
+                    checked={form.pensionEnabled}
+                    onChange={(pensionEnabled) => update({ pensionEnabled })}
+                  >
+                    <Field label="Pension provider (optional)" value={form.pensionProvider} onChange={(pensionProvider) => update({ pensionProvider })} />
+                    <Field label="Pension number (optional)" value={form.pensionPin} onChange={(pensionPin) => update({ pensionPin })} autoComplete="off" />
+                  </Deduction>
+                </>
+              ) : (
+                <PlusLocked features={LOCKED_DEDUCTIONS} inForm />
+              )}
               {turningOn ? (
                 <Notice tone="warning" title="This lowers what they receive">
                   Check that the salary above is the figure before deductions, not their take-home pay.
@@ -225,7 +239,7 @@ function EmployeeForm({ employee }: { employee: Employee | null }) {
                 <Notice tone="danger" title="Could not work out the pay">{payError}</Notice>
               ) : (
                 <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-                  Enter a salary to see their take-home pay, tax and pension.
+                  Enter a salary to see their take-home pay{showDeductions ? ', tax and pension' : ''}.
                 </p>
               )}
             </div>
@@ -304,8 +318,12 @@ function EmployeeForm({ employee }: { employee: Employee | null }) {
                   items={[
                     ['Salary', `${formatNaira(toKobo(form.salary))} per ${PERIOD[form.paymentFrequency]}`],
                     ['Next payday', form.nextPaymentDate ? formatDate(new Date(form.nextPaymentDate).toISOString()) : ''],
-                    ['PAYE tax', form.payeEnabled ? 'Taken from pay' : 'Off'],
-                    ['Pension', form.pensionEnabled ? 'Taken from pay' : 'Off'],
+                    ...(showDeductions
+                      ? ([
+                          ['PAYE tax', form.payeEnabled ? 'Taken from pay' : 'Off'],
+                          ['Pension', form.pensionEnabled ? 'Taken from pay' : 'Off'],
+                        ] as Array<[string, string]>)
+                      : []),
                   ]}
                 />
               </Summary>

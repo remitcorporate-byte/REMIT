@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import type { Plan } from '@prisma/client';
 import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import { AppError } from '../middleware/errorHandler';
 import { parseCookieHeader } from '../middleware/auth';
 import { accessTokenExpiresIn, createSession, generateAccessToken, hashToken, safeEqualText, sessionExpiry } from '../auth/tokens';
 import { getPermissions, roleHasPermission } from '../auth/permissions';
+import { planState } from '../plans/plans';
 import { auditService } from '../services/audit.service';
 import { sendEmail } from '../services/email.service';
 
@@ -23,8 +25,15 @@ function setRefreshCookie(res: Response, token: string) {
 }
 function clearRefreshCookie(res: Response) { res.setHeader('Set-Cookie', 'paymeo_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; SameSite=Lax'); }
 function refreshFromRequest(req: Request) { return (req.body as { refreshToken?: string } | undefined)?.refreshToken || parseCookieHeader(req.headers.cookie).paymeo_rt; }
+/** The plan the company can use now, plus what the website needs to warn before it ends. */
+function planFields(company?: { plan: Plan; planPaidUntil: Date | null } | null) {
+  const { plan, status, locksOn } = planState(company ?? { plan: 'STARTER', planPaidUntil: null });
+  return { plan, planStatus: status, planLocksOn: locksOn };
+}
+
 function userPayload(user: any) {
-  return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, companyName: user.company?.name || user.ownedCompany?.name, company: { isActive: (user.company || user.ownedCompany)?.isActive ?? true } };
+  const company = user.company || user.ownedCompany;
+  return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, permissions: getPermissions(user.role), companyId: user.companyId, companyName: user.company?.name || user.ownedCompany?.name, company: { isActive: company?.isActive ?? true, ...planFields(company) } };
 }
 function requestMeta(req: Request) { return { userAgent: req.get('user-agent') || undefined, ipAddress: req.ip, deviceName: req.header('X-Device-Name') || undefined }; }
 async function issueSession(res: Response, req: Request, user: any, family?: { id: string; createdAt: Date }) {
@@ -191,6 +200,7 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
               name: user.company.name,
               email: user.company.email,
               isActive: user.company.isActive,
+              ...planFields(user.company),
               wallet: walletAllowed ? (user.company as any).wallet ?? null : null,
             }
           : null,

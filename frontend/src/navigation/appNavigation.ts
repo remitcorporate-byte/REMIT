@@ -1,5 +1,6 @@
 import {
   Activity,
+  BadgeCheck,
   Bell,
   CalendarClock,
   CheckCircle2,
@@ -26,6 +27,7 @@ export type View =
   | 'activity'
   | 'notifications'
   | 'support'
+  | 'plan'
   | 'settings'
 
 export type NavigationItem = {
@@ -54,6 +56,7 @@ const ROLE_NAVIGATION: Record<Exclude<TeamRole, 'EMPLOYEE'>, NavigationItem[]> =
     { id: 'approvals', label: 'Approvals', headline: 'Payroll approvals', icon: CheckCircle2, permission: 'payroll.approve' },
     { id: 'team', label: 'Team', headline: 'Team and access', icon: Shield, permission: 'team.read' },
     { id: 'activity', label: 'Activity', headline: 'Workspace activity', icon: Activity, permission: 'audit.read' },
+    { id: 'plan', label: 'Plan', headline: 'Your plan', icon: BadgeCheck, permission: 'company.manage' },
     { id: 'support', label: 'Support', headline: 'Support centre', icon: LifeBuoy, permission: 'support.read' },
     { id: 'settings', label: 'Settings', headline: 'Settings', icon: Settings, permission: 'company.read' },
   ],

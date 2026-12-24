@@ -79,6 +79,7 @@ async function main() {
   const registered = await axios.post(`${BASE_URL}/auth/register`, { email, password: 'Owner-Test-123!', firstName: 'Pay', lastName: 'Stack', companyName: `Pay ${stamp}` });
   const auth: AxiosRequestConfig = { headers: { Authorization: `Bearer ${registered.data.data.token}` }, validateStatus: () => true };
   const companyId = (await prisma.user.findUniqueOrThrow({ where: { email } })).companyId!;
+  await prisma.company.update({ where: { id: companyId }, data: { plan: 'PLUS' } }); // tax and pension need Plus
   const wallet = () => prisma.wallet.findUniqueOrThrow({ where: { companyId } });
   const deposit = async (amount: number) => (await axios.post(`${BASE_URL}/wallet/deposit`, { amount }, auth)).data.data.reference as string;
   let n = 0;

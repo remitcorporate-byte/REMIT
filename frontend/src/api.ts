@@ -4,6 +4,7 @@ import type {
   Bank,
   BankVerification,
   Company,
+  CompanyPlan,
   Dashboard,
   Employee,
   Notification,
@@ -172,6 +173,11 @@ export const api = {
   sessions: () => request<ApiResponse<Array<{ id: string; deviceName?: string; userAgent?: string; ip?: string; createdAt: string; lastUsedAt: string; current: boolean }>>>('/auth/sessions').then((r) => r.data),
   revokeSession: (id: string) => request<{ success: boolean }>(`/auth/sessions/${id}`, { method: 'DELETE' }),
   company: () => request<ApiResponse<Company>>('/company').then((r) => r.data),
+  plan: () => request<ApiResponse<CompanyPlan>>('/company/plan').then((r) => r.data),
+  payForPlus: () =>
+    request<ApiResponse<{ authorizationUrl: string; reference: string; amount: number }>>('/company/plan/checkout', { method: 'POST' }).then((r) => r.data),
+  verifyPlanPayment: (reference: string) =>
+    request<ApiResponse<CompanyPlan>>(`/company/plan/verify/${encodeURIComponent(reference)}`).then((r) => r.data),
   updateCompany: (input: Partial<Company>) =>
     request<ApiResponse<Company>>('/company', { method: 'PUT', body: JSON.stringify(input) }).then((r) => r.data),
   team: () => request<ApiResponse<TeamMember[]>>('/team').then((r) => r.data),

@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { payrollQueue } from '../queues/payroll.queue';
+import { recoverPlanPayments, remindPlanRenewals } from '../plans/planPayments';
 import { reconcilePendingTransfers } from './transfer-reconciliation.job';
 
 let schedulerStarted = false;
@@ -134,6 +135,10 @@ export async function runPayrollSchedulerCycle() {
   const recovery = await recoverStalePayrolls();
   const queued = await processDuePayrolls();
   const cleanup = await cleanupAuthArtifacts();
+  // Last, and on its own, so a plan problem never holds up salaries.
+  await recoverPlanPayments()
+    .then(() => remindPlanRenewals())
+    .catch((error) => console.error('[Plan] Check failed:', error));
   return { ...recovery, queued, reconciliation, cleanup };
 }
 

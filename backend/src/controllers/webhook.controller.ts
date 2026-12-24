@@ -6,6 +6,7 @@ import config from '../config';
 import { notificationService } from '../services/notification.service';
 import { getNextPaymentDate } from '../utils/dateHelpers';
 import { auditService } from '../services/audit.service';
+import { isPlanReference, settlePlanPayment } from '../plans/planPayments';
 import { depositDescription, settleDeposit } from '../utils/paystackDeposit';
 
 
@@ -94,6 +95,10 @@ export const handlePaystackWebhook = async (req: Request, res: Response, next: N
 async function handleChargeSuccess(data: unknown) {
   const payload = eventData(data);
   const reference = requiredProviderString(payload.reference, 'reference');
+  if (isPlanReference(reference)) {
+    await settlePlanPayment(reference, payload);
+    return;
+  }
 
   const transaction = await prisma.transaction.findUnique({
     where: { paystackReference: reference },
