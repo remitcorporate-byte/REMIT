@@ -53,7 +53,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   TEAM_MEMBER_ROLE_UPDATED: 'Changed a teammate role',
   TEAM_MEMBER_DEACTIVATED: 'Deactivated a teammate',
   PLAN_PAYMENT_STARTED: 'Started a plan payment',
-  PLAN_PAID: 'Paid for the Plus plan',
+  PLAN_PAID: 'Paid for a plan',
   COMPANY_PLAN_CHANGED: 'Plan changed by Paymeo',
   EMPLOYEE_CREATED: 'Added an employee',
   EMPLOYEE_UPDATED: 'Updated an employee record',

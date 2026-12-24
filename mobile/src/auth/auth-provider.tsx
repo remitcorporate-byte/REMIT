@@ -1,4 +1,5 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { api, setAccessToken, setRefreshToken } from '@/src/api/client';
 import type { Permission, User } from '@/src/types/api';
@@ -19,6 +20,8 @@ type AuthContextValue = {
   register: (input: Registration) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  /** Reads the account again, for example after the plan changed. */
+  refreshUser: () => Promise<void>;
   can: (permission: Permission) => boolean;
 };
 
@@ -50,6 +53,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
     void restoreSession();
   }, [clearSession]);
 
+  const refreshUser = useCallback(async () => {
+    const next = await api.me().catch(() => null);
+    // Signing out while this was loading must win.
+    if (next) setUser((current) => (current ? next : null));
+  }, []);
+
+  // The plan or a role can change on the website while the app is in the background.
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (!signedIn) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshUser();
+    });
+    return () => subscription.remove();
+  }, [refreshUser, signedIn]);
+
   const saveSession = useCallback(async (token: string, nextUser: User, refreshToken?: string) => {
     setAccessToken(token);
     setUser(nextUser);
@@ -80,9 +99,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       register,
       logout: async () => { await api.logout(); await clearSession(); },
       logoutAll: async () => { await api.logoutAll(); await clearSession(); },
+      refreshUser,
       can: (permission) => Boolean(user?.permissions.includes(permission)),
     }),
-    [clearSession, isLoading, login, register, user],
+    [clearSession, isLoading, login, refreshUser, register, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

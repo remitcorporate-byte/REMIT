@@ -1,3 +1,4 @@
+import { givePlus } from './givePlus';
 import axios from 'axios';
 import { Queue } from 'bullmq';
 import {
@@ -20,6 +21,7 @@ async function main() {
     lastName: 'Worker',
     companyName: `Redis Payroll ${timestamp}`,
   });
+  await givePlus(registration.data.data.user.companyId);
   const auth = {
     headers: {
       Authorization: `Bearer ${registration.data.data.token}`,

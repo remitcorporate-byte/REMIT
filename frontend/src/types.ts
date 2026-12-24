@@ -60,20 +60,25 @@ export type Plan = 'STARTER' | 'PLUS'
 /** Monthly prices in kobo for companies with `from` to `to` employees. */
 export type PriceTier = { from: number; to: number } & Record<Plan, number>
 
-/** OPEN is Plus with no end date. GRACE is the extra days after the paid month. */
-export type PlanStatus = 'STARTER' | 'OPEN' | 'ACTIVE' | 'GRACE' | 'ENDED'
+/** UNPAID has never paid. OPEN is Plus with no end date. GRACE is the extra days after the paid time. */
+export type PlanStatus = 'UNPAID' | 'OPEN' | 'ACTIVE' | 'GRACE' | 'ENDED'
+
+/** The full price for paying some months at once, after the discount. */
+export type PlanOffer = { months: number; percent: number } & Record<Plan, number>
 
 export type CompanyPlan = {
   plan: Plan
   status: PlanStatus
   paidUntil: string | null
-  /** When tax and pension lock if the plan is not renewed. */
+  /** When the plan stops working if it is not renewed. */
   locksOn: string | null
+  hasPlus: boolean
   employees: number
   /** Null for companies above the last tier, whose price is agreed. */
   tier: PriceTier | null
   tiers: PriceTier[]
-  payments?: Array<{ id: string; amount: number; employees: number; reference: string; paidAt: string; periodStart: string; periodEnd: string }>
+  offers: PlanOffer[]
+  payments: Array<{ id: string; plan: Plan; amount: number; months: number; paidAt: string; periodStart: string; periodEnd: string }>
 }
 
 export type Company = {
@@ -83,6 +88,7 @@ export type Company = {
   plan?: Plan
   planStatus?: PlanStatus
   planLocksOn?: string | null
+  hasPlus?: boolean
   name: string
   email: string
   phone?: string | null

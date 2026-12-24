@@ -6,12 +6,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { DatePickerField } from '@/src/components/date-picker';
+import { PlanNotice } from '@/src/components/plan-notice';
 import { Button, Card, EmptyState, ErrorMessage, Field, HeroGradientCard, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { useColors } from '@/src/theme/theme-provider';
 
 export default function NewPayrollScreen() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const queryClient = useQueryClient();
@@ -32,6 +33,14 @@ export default function NewPayrollScreen() {
     return (
       <Screen>
         <ErrorMessage message="You do not have permission to create payroll." />
+      </Screen>
+    );
+  }
+
+  if (user?.company?.planStatus === 'UNPAID' || user?.company?.planStatus === 'ENDED') {
+    return (
+      <Screen>
+        <PlanNotice />
       </Screen>
     );
   }

@@ -4,11 +4,16 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import 'react-native-reanimated';
 
-import { AuthProvider } from '@/src/auth/auth-provider';
+import { AuthProvider, useAuth } from '@/src/auth/auth-provider';
+import { LoadingScreen } from '@/src/components/loading-screen';
 import { ThemeProvider, useTheme } from '@/src/theme/theme-provider';
 
 function RootNavigator() {
   const { colors, isDark } = useTheme();
+  const { isLoading } = useAuth();
+
+  // Every screen depends on who is signed in, including one opened straight from a link.
+  if (isLoading) return <LoadingScreen />;
 
   return (
     <>
@@ -31,6 +36,7 @@ function RootNavigator() {
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="employee/[id]" options={{ title: 'Employee details' }} />
         <Stack.Screen name="transaction/[id]" options={{ title: 'Transaction details' }} />
+        <Stack.Screen name="plan" options={{ title: 'Your plan' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="approvals" options={{ title: 'Approvals' }} />
         <Stack.Screen name="team" options={{ title: 'Team' }} />

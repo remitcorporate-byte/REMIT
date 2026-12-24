@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../lib/prisma';
 import { assertDeductionsAllowed } from './planGuard';
-import { addMonth, planState, PRICE_TIERS, planHas, tierFor } from './plans';
+import { addMonths, planState, PRICE_TIERS, termPrice, tierFor, unusedValue } from './plans';
 
 vi.mock('../lib/prisma', () => ({ prisma: { company: { findUnique: vi.fn() } } }));
 const onPlan = (plan: string) => vi.mocked(prisma.company.findUnique).mockResolvedValue({ plan, planPaidUntil: null } as any);
@@ -16,28 +16,45 @@ describe('plan prices', () => {
   });
 });
 
+describe('paying ahead', () => {
+  it('rounds a discounted price to a whole naira', () => {
+    expect(termPrice(500_000, 12, 15)).toBe(5_100_000);
+    expect(termPrice(500_000, 3, 7)).toBe(1_395_000);
+    expect(termPrice(800_100, 3, 3) % 100).toBe(0);
+  });
+  it('values only the time that is left', () => {
+    const day = (n: number) => new Date(Date.UTC(2027, 0, n));
+    const paid = (from: number, to: number) => ({ amount: 1000, periodStart: day(from), periodEnd: day(to) });
+    expect(unusedValue([paid(1, 11)], day(6))).toBe(500);
+    expect(unusedValue([paid(1, 11), paid(11, 21)], day(6))).toBe(1500);
+    expect(unusedValue([paid(1, 11)], day(12))).toBe(0);
+  });
+});
+
 describe('billing dates', () => {
   const at = (value: string) => new Date(`${value}T10:00:00Z`);
   it('uses the same day next month, or the last day of a shorter one', () => {
-    expect(addMonth(at('2027-01-05'))).toEqual(at('2027-02-05'));
-    expect(addMonth(at('2027-01-31'))).toEqual(at('2027-02-28'));
-    expect(addMonth(at('2028-01-31'))).toEqual(at('2028-02-29'));
-    expect(addMonth(at('2026-12-24'))).toEqual(at('2027-01-24'));
+    expect(addMonths(at('2027-01-05'), 1)).toEqual(at('2027-02-05'));
+    expect(addMonths(at('2027-01-31'), 1)).toEqual(at('2027-02-28'));
+    expect(addMonths(at('2028-01-31'), 1)).toEqual(at('2028-02-29'));
+    expect(addMonths(at('2026-08-31'), 6)).toEqual(at('2027-02-28'));
+    expect(addMonths(at('2028-02-29'), 12)).toEqual(at('2029-02-28'));
+    expect(addMonths(at('2026-12-24'), 1)).toEqual(at('2027-01-24'));
   });
   it('runs from paid, to seven extra days, to locked', () => {
     const company = { plan: 'PLUS' as const, planPaidUntil: at('2027-02-05') };
-    const on = (day: string) => { const state = planState(company, at(day)); return [state.plan, state.status]; };
-    expect(on('2027-02-04')).toEqual(['PLUS', 'ACTIVE']);
-    expect(on('2027-02-05')).toEqual(['PLUS', 'GRACE']);
-    expect(on('2027-02-11')).toEqual(['PLUS', 'GRACE']);
-    expect(on('2027-02-12')).toEqual(['STARTER', 'ENDED']);
+    const on = (day: string) => { const state = planState(company, at(day)); return [state.hasPlus, state.status]; };
+    expect(on('2027-02-04')).toEqual([true, 'ACTIVE']);
+    expect(on('2027-02-05')).toEqual([true, 'GRACE']);
+    expect(on('2027-02-11')).toEqual([true, 'GRACE']);
+    expect(on('2027-02-12')).toEqual([false, 'ENDED']);
     expect(planState({ plan: 'PLUS', planPaidUntil: null }).status).toBe('OPEN');
+    expect(planState({ plan: 'STARTER', planPaidUntil: null })).toMatchObject({ status: 'UNPAID', usable: false, hasPlus: false });
   });
 });
 
 describe('tax and pension need Plus', () => {
   beforeEach(() => vi.clearAllMocks());
-  it('is a Plus feature', () => expect([planHas('STARTER', 'deductions'), planHas('PLUS', 'deductions')]).toEqual([false, true]));
   it('stops a Starter company switching either one on', async () => {
     onPlan('STARTER');
     for (const wanted of [{ payeEnabled: true }, { pensionEnabled: true }]) {

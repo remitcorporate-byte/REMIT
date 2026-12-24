@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { api, formatDate, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { BrandMark } from '@/src/components/brand-mark';
+import { PlanNotice } from '@/src/components/plan-notice';
 import {
   AvatarInitials,
   Badge,
@@ -116,6 +117,7 @@ export function OwnerHome() {
         </View>
       </View>
 
+      <PlanNotice />
       <ErrorMessage message={dashboard.error instanceof Error ? dashboard.error.message : null} />
       {dashboard.isLoading ? (
         <>

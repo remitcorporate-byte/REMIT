@@ -17,7 +17,7 @@ type Frequency = Employee['paymentFrequency'];
 
 export default function NewEmployeeScreen() {
   const { can, user } = useAuth();
-  const hasPlus = user?.company?.plan !== 'STARTER';
+  const hasPlus = user?.company?.hasPlus !== false;
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const queryClient = useQueryClient();

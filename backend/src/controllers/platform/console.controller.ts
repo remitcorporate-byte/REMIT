@@ -3,7 +3,7 @@ import { Plan, Prisma, PlatformRole, SupportTicketStatus } from '@prisma/client'
 import { z } from 'zod';
 import crypto from 'node:crypto';
 import { prisma } from '../../lib/prisma';
-import { planState } from '../../plans/plans';
+import { DISCOUNT_TERMS, MAX_DISCOUNT, planState } from '../../plans/plans';
 import { AppError } from '../../middleware/errorHandler';
 import { auditData } from '../../services/platformAudit.service';
 import { sendEmail } from '../../services/email.service';
@@ -54,19 +54,38 @@ export const changePlan = wrap(async (req, res) => {
     const company = await tx.company.findUnique({ where: { id: companyId }, select: { plan: true, planPaidUntil: true } });
     if (!company) throw new AppError('Company not found', 404);
     const current = planState(company);
-    if (current.plan === plan) throw new AppError('Company is already on this plan', 409);
+    if (plan === 'STARTER' ? current.plan === plan : current.status === 'OPEN') throw new AppError('Company is already on this plan', 409);
     if (plan === 'STARTER') {
-      if (current.status === 'ACTIVE') throw new AppError('This company has paid for Plus. It returns to Starter by itself if it does not renew.', 409);
+      if (current.status === 'ACTIVE') throw new AppError('This company has paid for Plus. It can pay for Starter when Plus ends.', 409);
       // Dropping the plan must never quietly change what someone is paid.
       const taxed = await tx.employee.count({ where: { companyId, OR: [{ payeEnabled: true }, { pensionEnabled: true }] } });
       if (taxed > 0) throw new AppError(`${taxed} ${taxed === 1 ? 'employee still has' : 'employees still have'} tax or pension switched on. The company must switch it off before moving to Starter.`, 409);
     }
-    const result = await tx.company.update({ where: { id: companyId }, data: { plan, planPaidUntil: null, planReminder: 0 }, select: { id: true, plan: true, planPaidUntil: true } });
+    // Starter time that was already paid for is still theirs when free Plus is taken away.
+    const paid = plan === 'STARTER' ? await tx.planPayment.aggregate({ where: { companyId, plan, status: 'SUCCESS', convertedAt: null }, _max: { periodEnd: true } }) : null;
+    const result = await tx.company.update({ where: { id: companyId }, data: { plan, planPaidUntil: paid?._max.periodEnd ?? null, planReminder: 0 }, select: { id: true, plan: true, planPaidUntil: true } });
     await tx.platformAuditLog.create({ data: auditData(req, 'COMPANY_PLAN_CHANGED', 'Company', companyId, companyId, { from: current.plan, to: plan }) });
     await tx.auditLog.create({ data: { companyId, action: 'COMPANY_PLAN_CHANGED', entityType: 'Company', entityId: companyId, metadata: { from: current.plan, to: plan } } });
     return result;
   });
   res.json({ success: true, data: updated });
+});
+export const planDiscounts = wrap(async (_req, res) => {
+  res.json({ success: true, data: await prisma.planDiscount.findMany({ orderBy: { months: 'asc' }, select: { months: true, percent: true } }) });
+});
+export const changePlanDiscounts = wrap(async (req, res) => {
+  const { discounts } = z.object({
+    discounts: z.array(z.object({
+      months: z.number().refine(value => (DISCOUNT_TERMS as readonly number[]).includes(value), 'Choose 3, 6 or 12 months'),
+      percent: z.number({ invalid_type_error: 'Enter a number' }).int('Use a whole number').min(0, 'A discount cannot be below 0%').max(MAX_DISCOUNT, `A discount cannot be above ${MAX_DISCOUNT}%`),
+    })).min(1).max(DISCOUNT_TERMS.length),
+  }).parse(req.body);
+  await prisma.$transaction(async tx => {
+    const before = await tx.planDiscount.findMany({ select: { months: true, percent: true }, orderBy: { months: 'asc' } });
+    for (const { months, percent } of discounts) await tx.planDiscount.upsert({ where: { months }, create: { months, percent }, update: { percent } });
+    await tx.platformAuditLog.create({ data: auditData(req, 'PLAN_DISCOUNTS_CHANGED', 'PlanDiscount', undefined, undefined, { from: before, to: discounts }) });
+  });
+  res.json({ success: true, data: await prisma.planDiscount.findMany({ orderBy: { months: 'asc' }, select: { months: true, percent: true } }) });
 });
 export const payrolls = wrap(async (req, res) => {
   const p = page(req), take = size(req), where: Prisma.PayrollWhereInput = { ...(req.query.companyId && { companyId: String(req.query.companyId) }), ...(req.query.status && { status: z.enum(['DRAFT','PENDING_APPROVAL','SCHEDULED','PROCESSING','COMPLETED','FAILED','CANCELLED']).parse(req.query.status) }), ...(req.query.from || req.query.to ? { createdAt: range(req) } : {}) };

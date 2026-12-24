@@ -7,7 +7,7 @@ export async function pollDeposit(reference: string, verify: (reference: string)
       return 'confirmed';
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : '';
-      if (/payment is not complete \((abandoned|failed|reversed)\)/.test(message)) return 'failed';
+      if (/payment is not complete \((abandoned|failed|reversed)\)|payment was not completed/.test(message)) return 'failed';
       if (attempt === 10) return 'processing';
       await wait(2000);
     }

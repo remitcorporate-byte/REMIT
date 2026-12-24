@@ -5,6 +5,7 @@ import type {
   AuditLog,
   Bank,
   BankVerification,
+  CompanyPlan,
   Dashboard,
   NotificationPage,
   Employee,
@@ -12,6 +13,7 @@ import type {
   PaySettings,
   Paginated,
   Payroll,
+  Plan,
   Stats,
   SystemStatus,
   TeamMember,
@@ -191,6 +193,13 @@ export const api = {
     }).then((response) => response.data),
   verifyDeposit: (reference: string) =>
     request<ApiResponse<{ transaction: Transaction; newBalance: number }>>(`/wallet/verify/${reference}`).then((response) => response.data),
+  plan: () => request<ApiResponse<CompanyPlan>>('/company/plan').then((response) => response.data),
+  payForPlan: (input: { plan: Plan; months: number; amount: number }) =>
+    request<ApiResponse<{ authorizationUrl: string; reference: string }>>('/company/plan/checkout', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }).then((response) => response.data),
+  verifyPlanPayment: (reference: string) => request<ApiResponse<CompanyPlan>>(`/company/plan/verify/${reference}`).then((response) => response.data),
   systemStatus: () => request<ApiResponse<SystemStatus>>('/company/system-status').then((response) => response.data),
   sessions: () => request<ApiResponse<Session[]>>('/auth/sessions').then((response) => response.data),
   revokeSession: (id: string) => request<{ success: boolean }>(`/auth/sessions/${id}`, { method: 'DELETE' }),

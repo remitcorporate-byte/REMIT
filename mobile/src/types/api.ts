@@ -40,7 +40,27 @@ export type User = {
   permissions: Permission[];
   companyId?: string | null;
   companyName?: string;
-  company?: { plan?: 'STARTER' | 'PLUS' } | null;
+  company?: { plan?: Plan; planStatus?: PlanStatus; planLocksOn?: string | null; hasPlus?: boolean } | null;
+};
+
+export type Plan = 'STARTER' | 'PLUS';
+/** UNPAID has never paid. OPEN is Plus with no end date. GRACE is the extra days after the paid time. */
+export type PlanStatus = 'UNPAID' | 'OPEN' | 'ACTIVE' | 'GRACE' | 'ENDED';
+type PlanTier = { from: number; to: number } & Record<Plan, number>;
+
+export type CompanyPlan = {
+  plan: Plan;
+  status: PlanStatus;
+  paidUntil: string | null;
+  /** When the plan stops working if it is not renewed. */
+  locksOn: string | null;
+  employees: number;
+  /** Null for companies above the last tier, whose price is agreed. */
+  tier: PlanTier | null;
+  tiers: PlanTier[];
+  /** The full price for paying some months at once, after the discount. */
+  offers: ({ months: number; percent: number } & Record<Plan, number>)[];
+  payments: { id: string; plan: Plan; amount: number; months: number; paidAt: string; periodStart: string; periodEnd: string }[];
 };
 
 export type TeamMember = {

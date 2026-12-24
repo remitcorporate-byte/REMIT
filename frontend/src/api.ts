@@ -21,6 +21,7 @@ import type {
   Transaction,
   User,
   Wallet,
+  Plan,
 } from './types'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
@@ -174,8 +175,8 @@ export const api = {
   revokeSession: (id: string) => request<{ success: boolean }>(`/auth/sessions/${id}`, { method: 'DELETE' }),
   company: () => request<ApiResponse<Company>>('/company').then((r) => r.data),
   plan: () => request<ApiResponse<CompanyPlan>>('/company/plan').then((r) => r.data),
-  payForPlus: () =>
-    request<ApiResponse<{ authorizationUrl: string; reference: string; amount: number }>>('/company/plan/checkout', { method: 'POST' }).then((r) => r.data),
+  payForPlan: (input: { plan: Plan; months: number; amount: number }) =>
+    request<ApiResponse<{ authorizationUrl: string; reference: string; amount: number }>>('/company/plan/checkout', { method: 'POST', body: JSON.stringify(input) }).then((r) => r.data),
   verifyPlanPayment: (reference: string) =>
     request<ApiResponse<CompanyPlan>>(`/company/plan/verify/${encodeURIComponent(reference)}`).then((r) => r.data),
   updateCompany: (input: Partial<Company>) =>

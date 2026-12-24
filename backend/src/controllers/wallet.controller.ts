@@ -12,7 +12,7 @@ import config from '../config';
 import { auditService } from '../services/audit.service';
 import { notificationService } from '../services/notification.service';
 import { depositDescription, settleDeposit } from '../utils/paystackDeposit';
-import { depositCallbackUrl, paystackReturnLocation } from '../utils/paystackReturn';
+import { paymentCallbackUrl, paystackReturnLocation } from '../utils/paystackReturn';
 
 export const paystackReturn = (req: Request, res: Response) => {
   const location = paystackReturnLocation(req.query.reference);
@@ -99,7 +99,7 @@ export const initializeDeposit = async (req: Request, res: Response, next: NextF
       email: req.user.email,
       amount,
       reference,
-      callbackUrl: depositCallbackUrl(req, reference, config.frontendUrls[0] || '', config.apiPublicUrl),
+      callbackUrl: paymentCallbackUrl(req, `/?view=wallet&depositReference=${reference}`, config.frontendUrls[0] || '', config.apiPublicUrl),
       metadata: {
         companyId: req.user.companyId,
         walletId: wallet.id,

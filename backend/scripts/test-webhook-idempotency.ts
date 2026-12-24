@@ -1,3 +1,4 @@
+import { givePlus } from './givePlus';
 import axios from 'axios';
 import crypto from 'crypto';
 
@@ -39,6 +40,7 @@ async function main() {
     lastName: 'Tester',
     companyName: `Webhook Test ${Date.now()}`,
   });
+  await givePlus(registration.data.data.user.companyId);
   const token = registration.data.data.token;
   const auth = { headers: { Authorization: `Bearer ${token}` } };
 

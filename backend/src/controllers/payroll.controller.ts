@@ -13,7 +13,7 @@ import { hashToken } from '../auth/tokens';
 import { sendEmail } from '../services/email.service';
 import { verifyHashedCode } from '../auth/otp';
 import { payrollLine, walletCost } from '../payroll/payrollMoney';
-import { assertDeductionsPaid } from '../plans/planGuard';
+import { assertPayrollAllowed } from '../plans/planGuard';
 import { visibleIdentifier } from './employee.controller';
 import { decryptField } from '../utils/crypto';
 import { getRolesWithPermission, roleHasPermission } from '../auth/permissions';
@@ -38,7 +38,7 @@ async function buildPayrollData(companyId: string, employeeIds: string[]) {
   if (employees.length !== employeeIds.length) {
     throw new AppError('One or more employees are invalid or inactive', 400);
   }
-  await assertDeductionsPaid(companyId, employees);
+  await assertPayrollAllowed(companyId, employees);
 
   const rows = employees.map(payrollLine);
   return {
@@ -241,6 +241,8 @@ export const submitPayroll = async (req: Request, res: Response, next: NextFunct
 
     if (!payroll) throw new AppError('Payroll not found', 404);
     if (payroll.status !== 'DRAFT') throw new AppError(`Cannot submit payroll with status: ${payroll.status}`, 400);
+    // A draft made before the plan ended must not go out after it.
+    await assertPayrollAllowed(req.user.companyId);
 
     const submitted = await prisma.payroll.updateMany({
       where: { id: payroll.id, status: 'DRAFT' },

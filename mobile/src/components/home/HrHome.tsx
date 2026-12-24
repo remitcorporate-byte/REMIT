@@ -6,6 +6,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import { api, formatDate, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
+import { PlanNotice } from '@/src/components/plan-notice';
 import {
   Badge,
   Button,
@@ -124,6 +125,7 @@ export function HrHome() {
       refreshControl={
         <RefreshControl colors={[colors.primary]} onRefresh={() => void onRefresh()} refreshing={refreshing} tintColor={colors.primary} />
       }>
+      <PlanNotice />
       <ErrorMessage message={dashboard.error instanceof Error ? dashboard.error.message : null} />
       {dashboard.isLoading && payrolls.isLoading ? (
         <>

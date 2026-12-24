@@ -9,11 +9,13 @@ import { Card, CardContent } from '@/components/shadcn/card'
 import { Checkbox } from '@/components/shadcn/checkbox'
 import { toast } from '@/components/shadcn/sonner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shadcn/table'
+import { PlanNeeded } from '@/components/PlanNeeded'
 import { Steps } from '@/components/Steps'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
 import { PageState } from '@/components/ui/PageState'
 import { useLoad } from '@/hooks/useLoad'
+import { usePlan } from '@/hooks/usePlan'
 import { labelFor } from '@/labels'
 import { useRouter } from '@/navigation/router'
 import type { Employee } from '@/types'
@@ -24,6 +26,7 @@ const [PEOPLE, PAYDAY, REVIEW] = [0, 1, 2]
 /** Prepares a payroll run: who is paid, when, then a check of every amount. */
 export function NewPayrollPage() {
   const { can } = useAuth()
+  const { canPay } = usePlan()
   const { navigate, goBack } = useRouter()
   const employees = useLoad(() => api.employees(''))
   const wallet = useLoad(() => (can('wallet.read') ? api.wallet() : Promise.resolve(null)))
@@ -91,115 +94,119 @@ export function NewPayrollPage() {
 
   return (
     <PageState loading={employees.loading} error={employees.error} onRetry={employees.reload}>
-      <form className="grid gap-6" onSubmit={submit}>
-        <Steps steps={STEPS} current={step} reachable={chosen.length ? reached : PEOPLE} onSelect={openStep} />
+      {canPay ? (
+        <form className="grid gap-6" onSubmit={submit}>
+          <Steps steps={STEPS} current={step} reachable={chosen.length ? reached : PEOPLE} onSelect={openStep} />
 
-        {step === PEOPLE ? <PeoplePicker people={people} selected={selected} onChange={setSelected} /> : null}
+          {step === PEOPLE ? <PeoplePicker people={people} selected={selected} onChange={setSelected} /> : null}
 
-        {step === PAYDAY ? (
-          <Card>
-            <CardContent className="grid gap-6 p-6 sm:p-8">
-              <h2 className="text-xl font-bold">When should they be paid?</h2>
-              <div className="grid max-w-md gap-5">
-                <Field label="Payday" type="datetime-local" min={toDateTimeInput(Date.now())} value={date} onChange={setDate} required />
-                <Field label="Name for this payroll (optional)" value={note} onChange={setNote} />
-                <p className="text-sm text-muted-foreground">Salaries go out at this time, once the payroll has been approved.</p>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {step === REVIEW ? (
-          <>
-            <div className="grid items-start gap-6 lg:grid-cols-2">
-              <Card>
-                <CardContent className="p-6 sm:p-8">
-                  <p className="text-sm text-muted-foreground">Total from wallet</p>
-                  <p className="mb-6 mt-1 text-4xl font-extrabold tabular-nums">{formatNaira(total)}</p>
-                  <DetailList items={[['Take-home pay', formatNaira(pay)], ...(fee > 0 ? [['Paymeo fee', formatNaira(fee)] as [string, string]] : [])]} />
-                  {typeof available === 'number' ? (
-                    <div className="mt-6">
-                      {available >= total ? (
-                        <Badge variant="success">Your wallet covers this</Badge>
-                      ) : (
-                        <Notice tone="warning" title={`Your wallet is ${formatNaira(total - available)} short`}>
-                          You can still prepare this payroll. Add the money before it is approved.
-                        </Notice>
-                      )}
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-6 sm:p-8">
-                  <DetailList
-                    items={[
-                      ['Payday', formatDate(new Date(date).toISOString())],
-                      ['Name', note.trim()],
-                      ['People', String(chosen.length)],
-                      ['PAYE tax held back', formatNaira(chosen.reduce((sum, employee) => sum + employee.pay.paye, 0))],
-                      ['Employee pension held back', formatNaira(chosen.reduce((sum, employee) => sum + employee.pay.employeePension, 0))],
-                      ['Company pension to add', formatNaira(chosen.reduce((sum, employee) => sum + employee.pay.employerPension, 0))],
-                    ]}
-                  />
-                </CardContent>
-              </Card>
-            </div>
+          {step === PAYDAY ? (
             <Card>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-6">Name</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">Salary</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">PAYE tax</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">Pension</TableHead>
-                      <TableHead className="pr-6 text-right">Take-home pay</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {chosen.map((employee) => (
-                      <TableRow key={employee.id}>
-                        <TableCell className="py-4 pl-6 font-semibold">{employee.firstName} {employee.lastName}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{formatNaira(employee.pay.gross)}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{formatNaira(employee.pay.paye)}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{formatNaira(employee.pay.employeePension)}</TableCell>
-                        <TableCell className="pr-6 text-right font-bold tabular-nums">{formatNaira(employee.pay.net)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <CardContent className="grid gap-6 p-6 sm:p-8">
+                <h2 className="text-xl font-bold">When should they be paid?</h2>
+                <div className="grid max-w-md gap-5">
+                  <Field label="Payday" type="datetime-local" min={toDateTimeInput(Date.now())} value={date} onChange={setDate} required />
+                  <Field label="Name for this payroll (optional)" value={note} onChange={setNote} />
+                  <p className="text-sm text-muted-foreground">Salaries go out at this time, once the payroll has been approved.</p>
+                </div>
               </CardContent>
             </Card>
-          </>
-        ) : null}
+          ) : null}
 
-        {error ? <Notice tone="danger" title="Check this first">{error}</Notice> : null}
+          {step === REVIEW ? (
+            <>
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <Card>
+                  <CardContent className="p-6 sm:p-8">
+                    <p className="text-sm text-muted-foreground">Total from wallet</p>
+                    <p className="mb-6 mt-1 text-4xl font-extrabold tabular-nums">{formatNaira(total)}</p>
+                    <DetailList items={[['Take-home pay', formatNaira(pay)], ...(fee > 0 ? [['Paymeo fee', formatNaira(fee)] as [string, string]] : [])]} />
+                    {typeof available === 'number' ? (
+                      <div className="mt-6">
+                        {available >= total ? (
+                          <Badge variant="success">Your wallet covers this</Badge>
+                        ) : (
+                          <Notice tone="warning" title={`Your wallet is ${formatNaira(total - available)} short`}>
+                            You can still prepare this payroll. Add the money before it is approved.
+                          </Notice>
+                        )}
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-6 sm:p-8">
+                    <DetailList
+                      items={[
+                        ['Payday', formatDate(new Date(date).toISOString())],
+                        ['Name', note.trim()],
+                        ['People', String(chosen.length)],
+                        ['PAYE tax held back', formatNaira(chosen.reduce((sum, employee) => sum + employee.pay.paye, 0))],
+                        ['Employee pension held back', formatNaira(chosen.reduce((sum, employee) => sum + employee.pay.employeePension, 0))],
+                        ['Company pension to add', formatNaira(chosen.reduce((sum, employee) => sum + employee.pay.employerPension, 0))],
+                      ]}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+              <Card>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-6">Name</TableHead>
+                        <TableHead className="hidden text-right md:table-cell">Salary</TableHead>
+                        <TableHead className="hidden text-right md:table-cell">PAYE tax</TableHead>
+                        <TableHead className="hidden text-right md:table-cell">Pension</TableHead>
+                        <TableHead className="pr-6 text-right">Take-home pay</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {chosen.map((employee) => (
+                        <TableRow key={employee.id}>
+                          <TableCell className="py-4 pl-6 font-semibold">{employee.firstName} {employee.lastName}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{formatNaira(employee.pay.gross)}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{formatNaira(employee.pay.paye)}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">{formatNaira(employee.pay.employeePension)}</TableCell>
+                          <TableCell className="pr-6 text-right font-bold tabular-nums">{formatNaira(employee.pay.net)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </>
+          ) : null}
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-2 border-t border-border bg-background px-1 py-4">
-          {step === PEOPLE ? (
-            <Button type="button" variant="outline" size="lg" className="max-sm:px-3" onClick={goBack}>Cancel</Button>
-          ) : (
-            <Button type="button" variant="outline" size="lg" className="max-sm:px-3" onClick={() => openStep(step - 1)}>Back</Button>
-          )}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {step < REVIEW ? (
-              <p className="text-right text-xs text-muted-foreground sm:text-sm" aria-live="polite">
-                {chosen.length} {chosen.length === 1 ? 'person' : 'people'}
-                {chosen.length ? <>, <strong className="tabular-nums text-foreground">{formatNaira(total)}</strong>{fee > 0 ? ' with fee' : ''}</> : null}
-              </p>
-            ) : null}
-            {step === REVIEW && can('payroll.submit') ? (
-              <Button type="button" variant="outline" size="lg" className="max-sm:px-3" disabled={Boolean(saving)} onClick={() => void save('draft')}>
-                {saving === 'draft' ? 'Saving...' : 'Save as draft'}
+          {error ? <Notice tone="danger" title="Check this first">{error}</Notice> : null}
+
+          <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-2 border-t border-border bg-background px-1 py-4">
+            {step === PEOPLE ? (
+              <Button type="button" variant="outline" size="lg" className="max-sm:px-3" onClick={goBack}>Cancel</Button>
+            ) : (
+              <Button type="button" variant="outline" size="lg" className="max-sm:px-3" onClick={() => openStep(step - 1)}>Back</Button>
+            )}
+            <div className="flex items-center gap-2 sm:gap-3">
+              {step < REVIEW ? (
+                <p className="text-right text-xs text-muted-foreground sm:text-sm" aria-live="polite">
+                  {chosen.length} {chosen.length === 1 ? 'person' : 'people'}
+                  {chosen.length ? <>, <strong className="tabular-nums text-foreground">{formatNaira(total)}</strong>{fee > 0 ? ' with fee' : ''}</> : null}
+                </p>
+              ) : null}
+              {step === REVIEW && can('payroll.submit') ? (
+                <Button type="button" variant="outline" size="lg" className="max-sm:px-3" disabled={Boolean(saving)} onClick={() => void save('draft')}>
+                  {saving === 'draft' ? 'Saving...' : 'Save as draft'}
+                </Button>
+              ) : null}
+              <Button type="submit" size="lg" className="max-sm:px-3" disabled={!chosen.length || Boolean(saving)}>
+                {step < REVIEW ? 'Continue' : saving === 'submit' ? 'Sending...' : can('payroll.submit') ? 'Send for approval' : 'Save as draft'}
               </Button>
-            ) : null}
-            <Button type="submit" size="lg" className="max-sm:px-3" disabled={!chosen.length || Boolean(saving)}>
-              {step < REVIEW ? 'Continue' : saving === 'submit' ? 'Sending...' : can('payroll.submit') ? 'Send for approval' : 'Save as draft'}
-            </Button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      ) : (
+        <PlanNeeded />
+      )}
     </PageState>
   )
 }

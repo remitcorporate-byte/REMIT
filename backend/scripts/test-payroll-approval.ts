@@ -1,3 +1,4 @@
+import { givePlus } from './givePlus';
 import axios from 'axios';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:5000/api/v1';
@@ -21,6 +22,7 @@ async function main() {
     lastName: 'Owner',
     companyName: `Approval Test ${timestamp}`,
   });
+  await givePlus(registration.data.data.user.companyId);
   const ownerToken = registration.data.data.token;
   const ownerAuth = {
     headers: { Authorization: `Bearer ${ownerToken}` },

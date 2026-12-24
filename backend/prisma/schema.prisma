@@ -257,13 +257,22 @@ model OneTimeCode {
   @@index([expiresAt])
 }
 
-/// One month of a paid plan. Kept apart from wallet transactions: this money is Paymeo's, not the company's.
+/// Discount for paying several months at once. Paymeo staff change these.
+model PlanDiscount {
+  months    Int      @id
+  percent   Int
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+/// One payment for a plan. Kept apart from wallet transactions: this money is Paymeo's, not the company's.
 model PlanPayment {
   id          String            @id @default(uuid())
   companyId   String
   createdById String
   plan        Plan
   amount      Int // in kobo
+  months      Int               @default(1)
+  discountPercent Int           @default(0)
   employees   Int // company size the price was based on
   status      TransactionStatus @default(PENDING)
   reference   String            @unique
@@ -271,6 +280,7 @@ model PlanPayment {
   periodStart DateTime?
   periodEnd   DateTime?
   checkedAt   DateTime?
+  convertedAt DateTime? // unused Starter time was turned into Plus time
   createdAt   DateTime          @default(now())
 
   company   Company @relation(fields: [companyId], references: [id])
@@ -297,7 +307,7 @@ model Company {
   suspendedReason String?
   suspendedById String?
   plan          Plan     @default(STARTER)
-  planPaidUntil DateTime? // empty on Plus means Paymeo gave it with no end date
+  planPaidUntil DateTime? // empty: Starter has not been paid for, or Paymeo gave Plus with no end date
   planReminder  Int       @default(0) // 1: told it ends soon, 2: told it ended
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

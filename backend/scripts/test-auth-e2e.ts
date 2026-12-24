@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { givePlus } from './givePlus';
 import { prisma } from '../src/lib/prisma';
 import { hashToken } from '../src/auth/tokens';
 
@@ -154,6 +155,7 @@ async function main() {
   const employee = await expectStatus(request('/employees', json('POST', { firstName: 'Payroll', lastName: 'Employee', email: `payroll_employee_${now}@example.com`, bankName: 'GTBank', bankCode: '058', accountNumber: '0123456789', salary: 100000, paymentFrequency: 'MONTHLY' }, owner.access)), 201, 'j employee');
   const deposit = await expectStatus(request('/wallet/deposit', json('POST', { amount: 1000000 }, owner.access)), 200, 'j deposit');
   await expectStatus(request(`/wallet/verify/${data(deposit).reference}`, { headers: { authorization: `Bearer ${owner.access}` } }), 200, 'j deposit verify');
+  await givePlus(data(employee).companyId);
   const draft = await expectStatus(request('/payrolls/drafts', json('POST', { scheduledDate: new Date(Date.now() + 86_400_000).toISOString(), employeeIds: [data(employee).id], note: 'auth e2e' }, owner.access)), 201, 'j draft');
   const payrollId = data(draft).id;
   await expectStatus(request(`/payrolls/${payrollId}/submit`, { method: 'PUT', headers: { authorization: `Bearer ${owner.access}` } }), 200, 'j submit');

@@ -1,4 +1,5 @@
 import { prisma } from '../src/lib/prisma';
+import { givePlus } from './givePlus';
 import axios from 'axios';
 import { processPayroll } from '../src/jobs/process-payroll.job';
 import { recoverStalePayrolls } from '../src/jobs/payroll-scheduler.job';
@@ -21,6 +22,7 @@ async function main() {
     lastName: 'Owner',
     companyName: `Durability Test ${timestamp}`,
   });
+  await givePlus(registration.data.data.user.companyId);
   const ownerAuth = {
     headers: { Authorization: `Bearer ${registration.data.data.token}` },
   };

@@ -94,6 +94,7 @@ export default function MoreScreen() {
         {can('audit.read') ? (
           <MenuRow colors={colors} icon="history" label="Activity" onPress={() => router.push('/audit' as never)} styles={styles} />
         ) : null}
+        {can('company.manage') ? <MenuRow colors={colors} icon="workspace-premium" label="Plan" onPress={() => router.push('/plan')} styles={styles} /> : null}
         <MenuRow colors={colors} icon="settings" label="Settings" onPress={() => router.push('/settings' as never)} styles={styles} />
         {can('support.read') ? <MenuRow colors={colors} icon="support-agent" label="Support" onPress={() => router.push('/support' as never)} styles={styles} /> : null}
       </Card>

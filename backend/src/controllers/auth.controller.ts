@@ -27,8 +27,8 @@ function clearRefreshCookie(res: Response) { res.setHeader('Set-Cookie', 'paymeo
 function refreshFromRequest(req: Request) { return (req.body as { refreshToken?: string } | undefined)?.refreshToken || parseCookieHeader(req.headers.cookie).paymeo_rt; }
 /** The plan the company can use now, plus what the website needs to warn before it ends. */
 function planFields(company?: { plan: Plan; planPaidUntil: Date | null } | null) {
-  const { plan, status, locksOn } = planState(company ?? { plan: 'STARTER', planPaidUntil: null });
-  return { plan, planStatus: status, planLocksOn: locksOn };
+  const { plan, status, locksOn, hasPlus } = planState(company ?? { plan: 'STARTER', planPaidUntil: null });
+  return { plan, planStatus: status, planLocksOn: locksOn, hasPlus };
 }
 
 function userPayload(user: any) {
@@ -194,6 +194,7 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
         role: user.role,
         permissions: getPermissions(user.role),
         companyId: user.companyId,
+        companyName: user.company?.name,
         company: user.company
           ? {
               id: user.company.id,

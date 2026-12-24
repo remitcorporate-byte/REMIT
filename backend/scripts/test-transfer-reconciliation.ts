@@ -1,4 +1,5 @@
 import { prisma } from '../src/lib/prisma';
+import { givePlus } from './givePlus';
 import axios from 'axios';
 import { TransactionStatus } from '@prisma/client';
 import { reconcilePendingTransfers } from '../src/jobs/transfer-reconciliation.job';
@@ -23,6 +24,7 @@ async function main() {
     lastName: 'Owner',
     companyName: `Reconciliation Test ${timestamp}`,
   });
+  await givePlus(registration.data.data.user.companyId);
   const ownerAuth = {
     headers: { Authorization: `Bearer ${registration.data.data.token}` },
   };
