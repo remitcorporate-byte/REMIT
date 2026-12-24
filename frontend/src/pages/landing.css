@@ -1,14 +1,14 @@
 .landing {
   --lp-bg: #ffffff; --lp-soft: #f5f7fa; --lp-tile: #ffffff; --lp-ink: #0b1b38; --lp-muted: #55647b;
   --lp-line: rgba(11, 27, 56, .1); --lp-blue: #0461e5; --lp-link: #0459d1; --lp-green: #087454; --lp-green-soft: #e3f7ef;
-  --lp-amber: #8a5207; --lp-amber-soft: #fdf1da; --lp-nav: rgba(255, 255, 255, .78);
+  --lp-amber: #8a5207; --lp-amber-soft: #fdf1da; --lp-nav: rgba(255, 255, 255, .96);
   overflow-x: clip; background: var(--lp-bg); color: var(--lp-ink);
   font-family: "Manrope Variable", Manrope, sans-serif; font-variant-numeric: tabular-nums;
 }
 :root[data-theme="dark"] .landing {
   --lp-bg: #050c1a; --lp-soft: #091426; --lp-tile: #0f1d35; --lp-ink: #f3f7ff; --lp-muted: #9fb0cb;
   --lp-line: rgba(220, 232, 255, .13); --lp-blue: #1f6fea; --lp-link: #7db1ff; --lp-green: #4be3b0; --lp-green-soft: rgba(30, 229, 159, .14);
-  --lp-amber: #f6c163; --lp-amber-soft: rgba(246, 193, 99, .14); --lp-nav: rgba(5, 12, 26, .78);
+  --lp-amber: #f6c163; --lp-amber-soft: rgba(246, 193, 99, .14); --lp-nav: rgba(5, 12, 26, .96);
 }
 .landing *, .landing *::before { box-sizing: border-box; }
 .landing button { border: 0; background: none; color: inherit; font-family: inherit; }
@@ -24,7 +24,7 @@
 
 /* Nav */
 .lp-nav { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid transparent; transition: background .25s, border-color .25s; }
-.lp-nav.is-solid { border-color: var(--lp-line); background: var(--lp-nav); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.lp-nav.is-solid { border-color: var(--lp-line); background: var(--lp-nav); }
 .lp-nav-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; max-width: 1120px; height: 52px; margin: auto; padding: 0 1.25rem; }
 .lp-nav-inner > nav { display: flex; gap: 1rem; }
 .lp-nav-inner > nav button, .landing .lp-signin { min-height: 44px; padding: 0 .75rem; font-size: .875rem; font-weight: 550; }
@@ -78,11 +78,11 @@
 .lp-chapters { display: grid; gap: 3rem; }
 .lp-chapters h2 { font-size: clamp(2.2rem, 4.6vw, 4rem); }
 .lp-chapters p { max-width: 36ch; margin-top: 1.1rem; color: var(--lp-muted); font-size: clamp(1.05rem, 1.5vw, 1.28rem); line-height: 1.5; }
-.has-motion .lp-story { height: 520vh; }
+.has-motion .lp-story { height: 340vh; }
 .has-motion .lp-story-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 6vw, 6rem); padding-block: 52px 0; }
 .has-motion .lp-chapters { gap: 0; }
-.has-motion .lp-chapters article { grid-area: 1 / 1; align-self: center; opacity: 0; transform: translateY(18px); visibility: hidden; transition: opacity .4s, transform .5s cubic-bezier(.2, .7, .2, 1), visibility 0s .4s; }
-.has-motion .lp-chapters article.is-active { opacity: 1; transform: none; visibility: visible; transition-delay: .08s, .08s, 0s; }
+.has-motion .lp-chapters article { grid-area: 1 / 1; align-self: center; opacity: 0; transform: translateY(18px); visibility: hidden; transition: opacity .2s, transform .25s cubic-bezier(.2, .7, .2, 1), visibility 0s .2s; }
+.has-motion .lp-chapters article.is-active { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
 .stage { width: 100%; max-width: 480px; justify-self: center; }
 .stage-wallet { display: grid; grid-template-columns: 1.25fr 1fr; border-radius: 24px; background: #0b2350; padding: 1.4rem 1.6rem; color: #fff; }
 .stage-wallet small { color: #b9cbea; }
@@ -132,7 +132,9 @@
 .lp-statement-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 88% 60%; }
 .lp-statement-shade { background: linear-gradient(180deg, rgba(5, 14, 34, .12), rgba(5, 14, 34, .5) 42%, rgba(5, 14, 34, .93) 78%); }
 .lp-statement p { position: relative; width: 100%; max-width: 1120px; margin: 0 auto; padding: 5rem 1.25rem clamp(3rem, 9vh, 6rem); color: #fff; font-size: clamp(1.9rem, 4.6vw, 4rem); font-weight: 660; letter-spacing: -.035em; line-height: 1.14; }
-.has-motion .lp-statement { height: 280vh; }
+.has-motion .lp-statement { height: 190vh; }
+.has-motion .lp-statement-photo { border-radius: 36px; will-change: transform; }
+.has-motion .lp-paystack-art img, .has-motion .lp-close > img { will-change: transform; }
 .has-motion .lp-statement-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; }
 
 /* Tiles */
@@ -144,7 +146,6 @@
 .lp-bento p { max-width: 36ch; margin-top: .65rem; color: var(--lp-muted); font-size: 1.04rem; line-height: 1.5; }
 .lp-code { display: flex; gap: clamp(.35rem, 1.2vw, .8rem); }
 .lp-code span { display: grid; flex: 1; max-width: 84px; aspect-ratio: .82; place-items: center; border-radius: 16px; background: var(--lp-soft); font-size: clamp(1.4rem, 3.6vw, 2.6rem); font-weight: 680; }
-.lp-code { perspective: 700px; }
 /* Photo tiles keep their own studio light in both themes. */
 .lp-bento .lp-tile-image { min-height: 520px; background: #e2ebf6; color: #0b1b38; }
 .lp-bento .lp-tile-image.is-warm { background: #ebf0f2; }
@@ -152,7 +153,7 @@
 .lp-tile-image p, .landing .lp-tile-image small { color: #45546c; }
 .lp-tile-photo { position: absolute; inset: 24% 0 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 26%); mask-image: linear-gradient(transparent, #000 26%); }
 .lp-tile-photo img { width: 100%; height: 100%; object-fit: cover; }
-.lp-refund { align-self: flex-start; border-radius: 18px; background: rgba(255, 255, 255, .82); padding: .8rem 1.1rem; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.lp-refund { align-self: flex-start; border-radius: 18px; background: rgba(255, 255, 255, .95); padding: .8rem 1.1rem; }
 .lp-refund strong { display: block; color: #087454; font-size: 1.55rem; font-weight: 680; letter-spacing: -.03em; }
 .lp-audit { position: relative; padding-left: 1.5rem !important; }
 .lp-audit-line { position: absolute; top: 1.3rem; bottom: 1.3rem; left: 4px; width: 2px; background: linear-gradient(var(--lp-blue), #12b07c); transform-origin: top; }
@@ -190,7 +191,7 @@
 .lp-roles td { position: relative; color: #8ca3cb; }
 .lp-roles td svg { display: inline-block; }
 .lp-roles td svg.lucide-check { color: #4be3b0; }
-.lp-roles [data-role] { transition: background .45s, color .45s; }
+.lp-roles [data-role] { transition: background .2s, color .2s; }
 .lp-roles .is-lit { background: rgba(77, 145, 255, .2); }
 .lp-roles th.is-lit { border-radius: 14px 14px 0 0; }
 .lp-roles tbody tr:last-child .is-lit { border-radius: 0 0 14px 14px; }

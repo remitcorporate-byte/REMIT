@@ -88,35 +88,47 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
         people: findAll('[data-person]'), marks: findAll('[data-person-status]'),
         digits: findAll('[data-digit]'), chapters: findAll('[data-chapter]'),
       }
+      // Most scroll steps change only one or two things. Writing just those keeps each frame cheap.
+      const written = new Map<HTMLElement, Record<string, string>>()
+      const changed = (node: HTMLElement, key: string, value: string) => {
+        const seen = written.get(node) ?? {}
+        if (seen[key] === value) return false
+        written.set(node, { ...seen, [key]: value })
+        return true
+      }
+      const text = (node: HTMLElement, value: string) => { if (changed(node, 'text', value)) node.textContent = value }
+      const style = (node: HTMLElement, key: 'opacity' | 'transform', value: string) => { if (changed(node, key, value)) node.style[key] = value }
+      const toggle = (node: HTMLElement, name: string, on: boolean) => { if (changed(node, name, String(on))) node.classList.toggle(name, on) }
+
       const render = (progress: number) => {
         const state = storyAt(progress)
-        nodes.available.textContent = naira(state.available)
-        nodes.reserved.textContent = naira(state.reserved)
-        nodes.total.textContent = naira(state.total)
-        nodes.status.textContent = state.status
-        nodes.status.dataset.tone = state.status
-        nodes.rail.style.transform = `scaleY(${state.rail})`
+        text(nodes.available, naira(state.available))
+        text(nodes.reserved, naira(state.reserved))
+        text(nodes.total, naira(state.total))
+        text(nodes.status, state.status)
+        if (changed(nodes.status, 'tone', state.status)) nodes.status.dataset.tone = state.status
+        style(nodes.rail, 'transform', `scaleY(${state.rail})`)
         const apart = 1 - state.run
-        nodes.wallet.style.transform = `translateY(${apart * 150}%) scale(${1 + apart * 0.05})`
+        style(nodes.wallet, 'transform', `translateY(${apart * 150}%) scale(${1 + apart * 0.05})`)
         nodes.joins.forEach((node) => {
-          node.style.opacity = String(state.run)
-          node.style.transform = `translateY(${apart * 60}px)`
+          style(node, 'opacity', String(state.run))
+          style(node, 'transform', `translateY(${apart * 60}px)`)
         })
-        nodes.approval.style.opacity = String(state.approval)
-        nodes.approval.style.transform = `translate(-50%, -50%) scale(${0.96 + state.approval * 0.04})`
+        style(nodes.approval, 'opacity', String(state.approval))
+        style(nodes.approval, 'transform', `translate(-50%, -50%) scale(${0.96 + state.approval * 0.04})`)
         nodes.people.forEach((node, index) => {
-          node.style.opacity = String(state.rows[index])
-          node.style.transform = `translateY(${(1 - state.rows[index]) * 18}px)`
+          style(node, 'opacity', String(state.rows[index]))
+          style(node, 'transform', `translateY(${(1 - state.rows[index]) * 18}px)`)
         })
-        nodes.marks.forEach((node, index) => node.classList.toggle('is-paid', state.paid[index]))
-        nodes.digits.forEach((node, index) => { node.style.opacity = index < state.digits ? '1' : '0' })
-        nodes.chapters.forEach((node, index) => node.classList.toggle('is-active', index === state.chapter))
+        nodes.marks.forEach((node, index) => toggle(node, 'is-paid', state.paid[index]))
+        nodes.digits.forEach((node, index) => style(node, 'opacity', index < state.digits ? '1' : '0'))
+        nodes.chapters.forEach((node, index) => toggle(node, 'is-active', index === state.chapter))
       }
       render(0)
       const playhead = { value: 0 }
       gsap.to(playhead, {
         value: 1, ease: 'none', onUpdate: () => render(playhead.value),
-        scrollTrigger: { trigger: '.lp-story', start: 'top top', end: 'bottom bottom', scrub: 0.35 },
+        scrollTrigger: { trigger: '.lp-story', start: 'top top', end: 'bottom bottom', scrub: true },
       })
 
       return () => {
@@ -137,6 +149,17 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
     let live = true
     void document.fonts?.ready.then(() => { if (live) ScrollTrigger.refresh() })
     return () => { live = false; media.revert() }
+  }, [])
+
+  // The photos are small. Fetch and decode them once the page has settled, so none is blank or stutters when it scrolls in.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      root.current?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((image) => {
+        image.loading = 'eager'
+        void image.decode().catch(() => undefined)
+      })
+    }, 1200)
+    return () => window.clearTimeout(timer)
   }, [])
 
   const goTo = (id: string) => {
@@ -248,7 +271,7 @@ export function LandingPage({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
             <article className="lp-tile-image is-warm">
               <div><h3>Failed is not lost.</h3><p>If a bank rejects a transfer, the money returns to your wallet with its own record.</p></div>
               <div className="lp-tile-photo"><Photo name="return" width={1152} height={864} sizes="(max-width: 860px) 100vw, 540px" /></div>
-              <div className="lp-refund" aria-hidden="true"><strong data-refund>+{naira(650_000)}</strong><small>Returned to wallet</small></div>
+              <div className="lp-refund" aria-hidden="true"><strong>+{naira(650_000)}</strong><small>Returned to wallet</small></div>
             </article>
             <article className="lp-tile-phone">
               <div><h3>Approve from anywhere.</h3><p>The Paymeo mobile app puts the decision in your pocket. Check who is being paid, see that the wallet covers it, and release the run.</p></div>
