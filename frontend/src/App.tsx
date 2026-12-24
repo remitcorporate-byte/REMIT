@@ -1,14 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { AuthScreen } from './pages/AuthScreen'
 import { LoadingState } from './components/ui/LoadingState'
 import { useAuth } from './auth/AuthContext'
 import {
   getNavigationForRole,
   notificationsNavItem,
-  type NavigateFn,
-  type NavigateOptions,
-  type View,
 } from './navigation/appNavigation'
+import { RouterProvider, useRouter } from './navigation/router'
 import { EmployeeWebBoundary } from './pages/EmployeeWebBoundary'
 import { PasswordRecoveryPage } from './pages/PasswordRecoveryPage'
 import { CookieNotice } from './legal/CookieNotice'
@@ -47,13 +45,12 @@ function Workspace() {
       </Suspense>
     )
   }
-  return <TenantApp />
+  return <RouterProvider><TenantApp /></RouterProvider>
 }
 
 function TenantApp() {
   const { user, booting, can, setAuthenticatedUser, logout } = useAuth()
-  const [view, setView] = useState<View>('dashboard')
-  const [navIntent, setNavIntent] = useState<(NavigateOptions & { seq: number }) | null>(null)
+  const { view, navigate } = useRouter()
   const [publicView, setPublicView] = useState<PublicView>('landing')
   const [authMode, setAuthMode] = useState<AuthMode>('login')
 
@@ -61,31 +58,6 @@ function TenantApp() {
     () => getNavigationForRole(user?.role, can),
     [user?.role, can],
   )
-
-  const navigate: NavigateFn = useCallback((nextView: View, opts?: NavigateOptions) => {
-    setView(nextView)
-    setNavIntent(opts ? { ...opts, seq: Date.now() } : null)
-  }, [])
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const requestedView = params.get('view')
-    if (requestedView === 'notifications' && can('notification.read')) {
-      setView('notifications')
-      return
-    }
-    const requestedRoute = navigation.find((item) => item.id === requestedView)
-    if (requestedRoute) {
-      setView(requestedRoute.id)
-      return
-    }
-    if (view === 'notifications' && can('notification.read')) {
-      return
-    }
-    if (!navigation.some((item) => item.id === view) && navigation[0]) {
-      setView(navigation[0].id)
-    }
-  }, [navigation, view, can])
 
   if (booting) return <LoadingState label="Checking session..." fullScreen />
 
@@ -131,16 +103,11 @@ function TenantApp() {
       case 'approvals':
         return <ApprovalsPage />
       case 'employees':
-        return <EmployeesPage initialAddEmployee={navIntent?.addEmployee ? navIntent.seq : 0} />
+        return <EmployeesPage />
       case 'wallet':
         return <WalletPage />
       case 'payrolls':
-        return (
-          <PayrollPage
-            prepareTrigger={navIntent?.preparePayroll ? navIntent.seq : 0}
-            initialPayrollId={navIntent?.payrollId || null}
-          />
-        )
+        return <PayrollPage />
       case 'transactions':
         return <TransactionsPage />
       case 'team':
@@ -166,7 +133,7 @@ function TenantApp() {
         onViewChange={(next) => navigate(next)}
         onLogout={() => {
           logout()
-          navigate('dashboard')
+          navigate('dashboard', { replace: true })
         }}
       >
         {user.company?.isActive === false ? (

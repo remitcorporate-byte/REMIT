@@ -67,7 +67,7 @@ export function HrHome() {
     );
   }, [dashboard.data?.upcomingPayrolls, allPayrolls]);
 
-  const shortfall = nextPaydayRun ? Math.max(0, nextPaydayRun.totalAmount - available) : 0;
+  const shortfall = nextPaydayRun ? Math.max(0, nextPaydayRun.totalDebit - available) : 0;
 
   const pipeline = useMemo(
     () =>
@@ -158,7 +158,7 @@ export function HrHome() {
           </View>
           <View style={styles.metricBox}>
             <Text style={styles.metricLabel}>Run total</Text>
-            <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={styles.metricVal}>{nextPaydayRun ? formatNaira(nextPaydayRun.totalAmount) : '₦0'}</Text>
+            <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={styles.metricVal}>{nextPaydayRun ? formatNaira(nextPaydayRun.totalDebit) : '₦0'}</Text>
           </View>
           <View style={styles.metricBox}>
             <Text style={styles.metricLabel}>Available</Text>
@@ -206,7 +206,7 @@ export function HrHome() {
               stage.runs.slice(0, 3).map((run) => (
                 <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => [styles.stageRow, pressed && styles.pressed]}>
                   <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle}>{formatNaira(run.totalAmount)}</Text>
+                    <Text style={styles.rowTitle}>{formatNaira(run.totalDebit)}</Text>
                     <Text style={styles.rowMeta}>
                       {run.employeeCount} people · {formatDate(run.scheduledDate)}
                     </Text>
@@ -243,7 +243,7 @@ export function HrHome() {
               <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => [styles.issueRow, pressed && styles.pressed]}>
                 <MaterialIcons color={colors.danger} name="error-outline" size={18} />
                 <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>Failed run: {formatNaira(run.totalAmount)}</Text>
+                  <Text style={styles.rowTitle}>Failed run: {formatNaira(run.totalDebit)}</Text>
                   <Text style={styles.rowMeta}>{run.failureReason || formatDate(run.scheduledDate)}</Text>
                 </View>
                 <Badge label="Open" tone="danger" />

@@ -111,6 +111,8 @@ async function main() {
   await expectStatus('admin team denied', 'get', '/team', admin.token, 403);
   await expectStatus('hr approve denied', 'put', `/payrolls/${missing}/approve`, hr.token, 403, {});
 
+  await expectStatus('admin tax schedule reaches lookup', 'get', `/payrolls/${missing}/schedules/paye`, admin.token, 404);
+
   // HR runs people and payroll, but not the workspace itself
   await expectStatus('hr employee list', 'get', '/employees?limit=10', hr.token, 200);
   await expectStatus('hr banks list', 'get', '/employees/banks', hr.token, 200);
@@ -123,6 +125,8 @@ async function main() {
 
   // Viewer checks
   await expectStatus('viewer employee list denied', 'get', '/employees?limit=10', viewer.token, 403);
+  await expectStatus('viewer tax schedule denied', 'get', `/payrolls/${missing}/schedules/paye`, viewer.token, 403);
+  await expectStatus('viewer pay preview denied', 'post', '/employees/pay-preview', viewer.token, 403, { salary: 100 });
   await expectStatus('viewer team denied', 'get', '/team', viewer.token, 403);
   await expectStatus('viewer system status denied', 'get', '/company/system-status', viewer.token, 403);
   await expectStatus('viewer payroll list', 'get', '/payrolls?limit=10', viewer.token, 200);

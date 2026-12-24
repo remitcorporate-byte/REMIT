@@ -7,6 +7,7 @@ import { confirmAction } from '@/src/lib/confirm';
 
 import { API_URL, api, NOTIFICATIONS_KEY } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
+import { LegalLinks } from '@/src/components/legal-links';
 import { Badge, Button, Card, ErrorMessage, PageHeading, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { labelFor, roleLabel } from '@/src/lib/labels';
@@ -126,6 +127,7 @@ export default function MoreScreen() {
 
       <Button onPress={() => void logout()} title="Sign out" variant="secondary" />
       <Button onPress={async () => { if (await confirmAction({ title: 'Sign out everywhere?', message: 'All active Paymeo sessions, including this one, will be signed out.', confirmText: 'Sign out', destructive: true })) void logoutAll(); }} title="Sign out of all devices" variant="secondary" />
+      <LegalLinks />
       <Text style={styles.version}>Paymeo Mobile · Expo SDK 54</Text>
     </Screen>
   );

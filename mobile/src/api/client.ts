@@ -8,6 +8,8 @@ import type {
   Dashboard,
   NotificationPage,
   Employee,
+  PayAmounts,
+  PaySettings,
   Paginated,
   Payroll,
   Stats,
@@ -136,11 +138,13 @@ export const api = {
     request<Paginated<Employee>>(`/employees?limit=100${includeInactive ? '&includeInactive=true' : ''}${search ? `&search=${encodeURIComponent(search)}` : ''}`).then(
       (response) => response.data,
     ),
-  createEmployee: (input: Omit<Employee, 'id' | 'isActive'>) =>
+  createEmployee: (input: Omit<Employee, 'id' | 'isActive' | 'pay'>) =>
     request<ApiResponse<Employee>>('/employees', {
       method: 'POST',
       body: JSON.stringify(input),
     }).then((response) => response.data),
+  payPreview: (input: PaySettings) =>
+    request<ApiResponse<PayAmounts>>('/employees/pay-preview', { method: 'POST', body: JSON.stringify(input) }).then((response) => response.data),
   banks: () => request<ApiResponse<Bank[]>>('/employees/banks').then((response) => response.data),
   verifyBank: (input: { bankCode: string; accountNumber: string }) =>
     request<ApiResponse<BankVerification>>('/employees/verify-bank', {
@@ -215,6 +219,10 @@ export function dayBucketLabel(value: string): 'Today' | 'Yesterday' | 'Earlier'
   if (ts >= startYesterday) return 'Yesterday';
   return 'Earlier';
 }
+
+/** With kobo, for deductions, where every kobo has to add up. */
+export const formatNairaExact = (kobo = 0) =>
+  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(kobo / 100);
 
 export const formatNaira = (kobo = 0) =>
   new Intl.NumberFormat('en-NG', {

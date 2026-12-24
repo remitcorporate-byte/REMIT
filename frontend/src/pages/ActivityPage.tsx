@@ -57,7 +57,7 @@ export function ActivityPage() {
   return (
     <div className="grid grid-cols-1 gap-5">
       <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <CardHeader className="grid gap-4 space-y-0">
           <div>
             <CardTitle>Workspace activity log</CardTitle>
             <CardDescription>
@@ -106,8 +106,8 @@ export function ActivityPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>What happened</TableHead>
-                  <TableHead>Area</TableHead>
-                  <TableHead>Actor</TableHead>
+                  <TableHead className="hidden md:table-cell">Area</TableHead>
+                  <TableHead className="hidden md:table-cell">Actor</TableHead>
                   <TableHead className="text-right">Time</TableHead>
                 </TableRow>
               </TableHeader>
@@ -121,11 +121,11 @@ export function ActivityPage() {
                         <div className="font-semibold text-foreground">{auditSentence(entry)}</div>
                         <div className="text-xs text-muted-foreground">{auditActionLabel(entry.action)}</div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <Badge variant={isAlert ? 'destructive' : 'secondary'}>{CATEGORY_LABELS[cat]}</Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{auditActorName(entry)}</TableCell>
-                      <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
+                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{auditActorName(entry)}</TableCell>
+                      <TableCell className="min-w-28 text-right text-xs sm:whitespace-nowrap text-muted-foreground">
                         {formatDate(entry.createdAt)}
                       </TableCell>
                     </TableRow>

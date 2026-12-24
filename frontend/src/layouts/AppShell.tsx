@@ -1,9 +1,10 @@
 import { ReactNode, useState } from 'react'
-import { Bell, LogOut, Menu, X } from 'lucide-react'
+import { ArrowLeft, Bell, LogOut, Menu, X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useAuth } from '../auth/AuthContext'
 import { Button } from '../components/shadcn/button'
-import { notificationsNavItem, type NavigationItem, type View } from '../navigation/appNavigation'
+import { useRouter } from '../navigation/router'
+import { notificationsNavItem, pageHeadline, type NavigationItem, type View } from '../navigation/appNavigation'
 import type { User } from '../types'
 import './operations.css'
 import { labelFor } from '../labels'
@@ -17,6 +18,8 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
   children: ReactNode
 }) {
   const { user, can } = useAuth()
+  const { page, goBack } = useRouter()
+  const headline = pageHeadline(view, page)
   const [open, setOpen] = useState(false)
   const current =
     navigation.find((item) => item.id === view) ||
@@ -66,7 +69,14 @@ export function AppShell({ navigation, view, onViewChange, onLogout, children }:
           </div>
         </header>
         <div className="operations-page-heading">
-          <div><p>{current.label}</p><h1>{current.headline}</h1></div>
+          <div>
+            {headline ? (
+              <button type="button" className="operations-back" onClick={goBack}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
+            ) : (
+              <p>{current.label}</p>
+            )}
+            <h1>{headline || current.headline}</h1>
+          </div>
           {can('notification.read') && view !== 'notifications' ? (
             <Button
               variant="outline"

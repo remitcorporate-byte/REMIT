@@ -23,12 +23,12 @@ import type { Payroll } from '@/src/types/api';
 
 function compareToLastCompleted(runAmount: number, lastCompleted: Payroll | null): string {
   if (!lastCompleted) return 'First payroll run to compare';
-  const diff = runAmount - lastCompleted.totalAmount;
+  const diff = runAmount - lastCompleted.totalDebit;
   if (diff === 0) return 'Same total as last completed run';
   const sign = diff > 0 ? '+' : '-';
   const pct =
-    lastCompleted.totalAmount > 0
-      ? ` (${sign}${Math.abs((diff / lastCompleted.totalAmount) * 100).toFixed(1).replace(/\.0$/, '')}%)`
+    lastCompleted.totalDebit > 0
+      ? ` (${sign}${Math.abs((diff / lastCompleted.totalDebit) * 100).toFixed(1).replace(/\.0$/, '')}%)`
       : '';
   return `${sign}${formatNaira(Math.abs(diff))}${pct} vs last completed run`;
 }
@@ -101,8 +101,8 @@ export function AdminHome() {
     await Promise.all([dashboard.refetch(), payrolls.refetch()]);
   };
 
-  const primaryCovered = primaryRun ? available >= primaryRun.totalAmount : true;
-  const primaryShortfall = primaryRun ? Math.max(0, primaryRun.totalAmount - available) : 0;
+  const primaryCovered = primaryRun ? available >= primaryRun.totalDebit : true;
+  const primaryShortfall = primaryRun ? Math.max(0, primaryRun.totalDebit - available) : 0;
   const primaryPreparer = primaryRun?.createdBy
     ? `${primaryRun.createdBy.firstName} ${primaryRun.createdBy.lastName}`
     : 'HR team';
@@ -127,7 +127,7 @@ export function AdminHome() {
             <Text style={styles.decisionEyebrow}>Waiting for your decision</Text>
             <Badge label={`${pendingRuns.length} pending`} tone="warning" />
           </View>
-          <Text style={styles.decisionAmount}>{formatNaira(primaryRun.totalAmount)}</Text>
+          <Text style={styles.decisionAmount}>{formatNaira(primaryRun.totalDebit)}</Text>
           <Text style={styles.decisionSub}>
             {primaryRun.employeeCount} {primaryRun.employeeCount === 1 ? 'person' : 'people'} · Payday{' '}
             {formatDate(primaryRun.scheduledDate)}
@@ -143,7 +143,7 @@ export function AdminHome() {
             </View>
             <View style={styles.metaChip}>
               <Text style={styles.metaChipLabel}>Variance</Text>
-              <Text style={styles.metaChipValue}>{compareToLastCompleted(primaryRun.totalAmount, lastCompleted)}</Text>
+              <Text style={styles.metaChipValue}>{compareToLastCompleted(primaryRun.totalDebit, lastCompleted)}</Text>
             </View>
           </View>
           <Button onPress={() => router.push(`/payroll/${primaryRun.id}`)} title="Review run" />
@@ -159,7 +159,7 @@ export function AdminHome() {
             <MaterialIcons color={colors.primary} name="event" size={16} />
             <Text style={styles.nextPillText}>
               {nextPayday
-                ? `Next payday: ${formatDate(nextPayday.scheduledDate)} (${formatNaira(nextPayday.totalAmount)})`
+                ? `Next payday: ${formatDate(nextPayday.scheduledDate)} (${formatNaira(nextPayday.totalDebit)})`
                 : 'Next payday: None scheduled yet'}
             </Text>
           </View>
@@ -171,17 +171,17 @@ export function AdminHome() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>More runs waiting ({queuedRuns.length})</Text>
           {queuedRuns.map((run) => {
-            const covered = available >= run.totalAmount;
+            const covered = available >= run.totalDebit;
             return (
               <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => pressed && styles.pressed}>
                 <Card style={styles.row}>
                   <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle}>{formatNaira(run.totalAmount)}</Text>
+                    <Text style={styles.rowTitle}>{formatNaira(run.totalDebit)}</Text>
                     <Text style={styles.rowMeta}>
                       {run.employeeCount} people · {formatDate(run.scheduledDate)}
                     </Text>
                     <Text style={styles.rowMeta}>
-                      {covered ? 'Wallet covers run' : `Shortfall ${formatNaira(run.totalAmount - available)}`}
+                      {covered ? 'Wallet covers run' : `Shortfall ${formatNaira(run.totalDebit - available)}`}
                     </Text>
                   </View>
                   <Badge label="Review" tone="warning" />
@@ -211,7 +211,7 @@ export function AdminHome() {
                   <MaterialIcons color={colors.danger} name="error-outline" size={20} />
                 </View>
                 <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>{formatNaira(run.totalAmount)}</Text>
+                  <Text style={styles.rowTitle}>{formatNaira(run.totalDebit)}</Text>
                   <Text style={styles.rowMeta}>
                     {formatDate(run.scheduledDate)} · {run.failureReason || 'Transfer failure'}
                   </Text>
@@ -236,7 +236,7 @@ export function AdminHome() {
             <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => pressed && styles.pressed}>
               <Card style={styles.row}>
                 <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>{formatNaira(run.totalAmount)}</Text>
+                  <Text style={styles.rowTitle}>{formatNaira(run.totalDebit)}</Text>
                   <Text style={styles.rowMeta}>
                     {run.employeeCount} people · {formatDate(run.scheduledDate)}
                   </Text>

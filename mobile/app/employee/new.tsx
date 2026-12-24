@@ -7,6 +7,7 @@ import { showMessage } from '@/src/lib/confirm';
 import { api } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import { BankPicker } from '@/src/components/bank-picker';
+import { DeductionFields, deductionPayload, type DeductionForm } from '@/src/components/pay-breakdown';
 import { Button, Card, ErrorMessage, Field, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { useColors } from '@/src/theme/theme-provider';
@@ -34,6 +35,14 @@ export default function NewEmployeeScreen() {
     accountName: '',
     nextPaymentDate: '',
   });
+  const [deductions, setDeductions] = useState<DeductionForm>({
+    payeEnabled: true,
+    pensionEnabled: true,
+    annualRent: '',
+    taxId: '',
+    pensionProvider: '',
+    pensionPin: '',
+  });
   const [frequency, setFrequency] = useState<Frequency>('MONTHLY');
 
   const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -59,7 +68,8 @@ export default function NewEmployeeScreen() {
         accountNumber: form.accountNumber.trim(),
         accountName: form.accountName.trim() || undefined,
         paymentFrequency: frequency,
-        nextPaymentDate: form.nextPaymentDate.trim() || null,
+        nextPaymentDate: form.nextPaymentDate.trim() ? new Date(`${form.nextPaymentDate.trim()}T00:00:00.000Z`).toISOString() : null,
+        ...deductionPayload(deductions),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['employees'] });
@@ -105,7 +115,7 @@ export default function NewEmployeeScreen() {
 
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>Pay schedule</Text>
-        <Field keyboardType="numeric" label="Salary (NGN)" onChangeText={set('salary')} placeholder="250,000" value={form.salary} />
+        <Field keyboardType="numeric" label="Salary before deductions (NGN)" onChangeText={set('salary')} placeholder="250,000" value={form.salary} />
         <View style={styles.frequency}>
           {(['WEEKLY', 'BIWEEKLY', 'MONTHLY'] as Frequency[]).map((option) => (
             <Pressable
@@ -119,6 +129,16 @@ export default function NewEmployeeScreen() {
           ))}
         </View>
         <Field label="Next payment date (optional)" onChangeText={set('nextPaymentDate')} placeholder="2026-08-31" value={form.nextPaymentDate} />
+      </Card>
+
+      <Card style={styles.section}>
+        <Text style={styles.sectionTitle}>Tax and pension</Text>
+        <DeductionFields
+          form={deductions}
+          onChange={(patch) => setDeductions((current) => ({ ...current, ...patch }))}
+          paymentFrequency={frequency}
+          salary={form.salary}
+        />
       </Card>
 
       <Card style={styles.section}>

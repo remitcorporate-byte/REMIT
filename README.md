@@ -35,7 +35,7 @@ bun install
 bunx expo start
 ```
 
-Configure the backend from [`ENV_TEMPLATE.txt`](ENV_TEMPLATE.txt), including PostgreSQL, Paystack, Redis when using Redis queue mode, `JWT_SECRET`, and a base64 encoded 32-byte `FIELD_ENCRYPTION_KEY`. Authentication uses 15-minute access tokens and hashed, rotating refresh sessions. Set `JWT_ACCESS_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `COOKIE_CROSS_SITE`, `APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, and `REQUIRE_APPROVAL_OTP`; production requires Resend so reset and payroll approval codes are never logged.
+Configure the backend from [`ENV_TEMPLATE.txt`](ENV_TEMPLATE.txt), including PostgreSQL, Paystack, Redis when using Redis queue mode, `JWT_SECRET`, and a base64 encoded 32-byte `FIELD_ENCRYPTION_KEY`. Authentication uses 15-minute access tokens and hashed, rotating refresh sessions. Set `JWT_ACCESS_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `COOKIE_CROSS_SITE`, `APP_URL`, `BREVO_API_KEY`, `EMAIL_FROM`, and `REQUIRE_APPROVAL_OTP`; production requires Brevo so reset and payroll approval codes are never logged.
 
 ## Checks
 
@@ -88,6 +88,6 @@ site. The production refresh cookie is Secure, HttpOnly, SameSite=Lax, scoped to
 include credentials and CORS must allow the exact web origin. If retaining unrelated
 hosting domains, set `COOKIE_CROSS_SITE=true` (SameSite=None; Secure).
 
-Verify paymeo.app in Resend and publish the SPF and DKIM records supplied by Resend
-at their specified names. Merge SPF policies where necessary rather than publishing
+Verify paymeo.app in Brevo and publish the DNS records Brevo supplies at their
+specified names. `RESEND_API_KEY` still works as a fallback until `BREVO_API_KEY` is set. Merge SPF policies where necessary rather than publishing
 duplicate SPF records. Verify the domain before using the production sender.

@@ -93,7 +93,7 @@ async function runE2ETest() {
         // 6. Final Validation
         console.log('\n--- Step 6: Final Validation ---');
         const finalWallet = await axios.get(`${BASE_URL}/wallet`, authHeaders());
-        console.log(`✅ Final Wallet Balance: ${finalWallet.data.data.balance} (Expected: ${depositAmount - 500000})`);
+        console.log(`✅ Final Wallet Balance: ${finalWallet.data.data.balance} (Expected: ${depositAmount - 500000 - 50000})`);
 
         const transactions = await axios.get(`${BASE_URL}/transactions`, authHeaders());
         const debit = transactions.data.data.find((t: any) => t.type === 'PAYROLL_DEBIT');

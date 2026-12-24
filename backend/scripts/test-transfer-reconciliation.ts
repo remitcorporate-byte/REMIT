@@ -36,7 +36,7 @@ async function main() {
 
   const deposit = await axios.post(
     `${BASE_URL}/wallet/deposit`,
-    { amount: 500_000 },
+    { amount: 750_000 },
     ownerAuth
   );
   await axios.get(
@@ -97,8 +97,8 @@ async function main() {
       await tx.wallet.update({
         where: { id: wallet.id },
         data: {
-          balance: { decrement: payrollEmployee.amount },
-          reservedBalance: { decrement: payrollEmployee.amount },
+          balance: { decrement: payrollEmployee.amount + payrollEmployee.serviceFee },
+          reservedBalance: { decrement: payrollEmployee.amount + payrollEmployee.serviceFee },
         },
       });
       return tx.transaction.create({
@@ -109,6 +109,7 @@ async function main() {
           payrollEmployeeId: payrollEmployee.id,
           type: 'PAYROLL_DEBIT',
           amount: payrollEmployee.amount,
+          fee: payrollEmployee.serviceFee,
           status: 'PENDING',
           description: `Transfer awaiting ${providerStatus} reconciliation`,
           paystackReference: reference,
@@ -226,8 +227,8 @@ async function main() {
 
   const wallet = await prisma.wallet.findUniqueOrThrow({ where: { companyId } });
   assert(
-    wallet.balance === 200_000,
-    `Wallet should contain 200000 after two exact refunds; got ${wallet.balance}`
+    wallet.balance === 300_000,
+    `Wallet should contain 300000 after two exact refunds; got ${wallet.balance}`
   );
   assert(wallet.reservedBalance === 0, 'All reconciliation reservations should be released');
 

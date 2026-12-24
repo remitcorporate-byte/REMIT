@@ -114,12 +114,13 @@ export const exportTransactions = async (req: Request, res: Response, next: Next
     });
 
     const rows = [
-      ['Date', 'Type', 'Status', 'Amount Kobo', 'Employee', 'Reference', 'Description'],
+      ['Date', 'Type', 'Status', 'Amount Kobo', 'Fee Kobo', 'Employee', 'Reference', 'Description'],
       ...transactions.map((transaction) => [
         transaction.createdAt.toISOString(),
         transaction.type,
         transaction.status,
         transaction.amount,
+        transaction.fee,
         transaction.employee
           ? `${transaction.employee.firstName} ${transaction.employee.lastName}`
           : '',

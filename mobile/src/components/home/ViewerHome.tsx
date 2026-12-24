@@ -120,7 +120,7 @@ export function ViewerHome() {
             <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => pressed && styles.pressed}>
               <Card style={styles.row}>
                 <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>{formatNaira(run.totalAmount)}</Text>
+                  <Text style={styles.rowTitle}>{formatNaira(run.totalDebit)}</Text>
                   <Text style={styles.rowMeta}>
                     {run.employeeCount} people · {formatDate(run.scheduledDate)}
                   </Text>

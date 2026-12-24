@@ -25,3 +25,6 @@
 :root[data-theme="dark"] .operations-mobile-header > button,
 :root[data-theme="dark"] .operations-mobile-wordmark { color:#f1f6ff; }
 :root[data-theme="dark"] .operations-mobile-header > .operations-mobile-actions > span { background:#1a75ff; color:white; }
+
+.operations-back { display:inline-flex; align-items:center; gap:.35rem; margin:0 0 .35rem; border:0; background:transparent; padding:0; color:hsl(var(--muted-foreground)); font-size:.8rem; font-weight:650; cursor:pointer; }
+.operations-back:hover { color:hsl(var(--foreground)); }

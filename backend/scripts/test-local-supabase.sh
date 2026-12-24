@@ -11,6 +11,8 @@ export JWT_EXPIRE=1h USE_PAYSTACK_MOCK=true
 export PAYSTACK_SECRET_KEY=sk_test_local_only PAYSTACK_PUBLIC_KEY=pk_test_local_only
 export PAYSTACK_BASE_URL=https://api.paystack.co
 export BASE_URL="http://127.0.0.1:${PORT}/api/v1"
+# The money checks prove a per-employee charge is taken and refunded correctly, so they switch it on.
+export PAYROLL_FEE_PER_EMPLOYEE_KOBO=50000
 export GENERAL_RATE_LIMIT_MAX=1000 AUTH_RATE_LIMIT_MAX=200 PAYROLL_QUEUE_MODE=in-process
 
 if command -v ss >/dev/null 2>&1 && ss -ltn "sport = :${PORT}" | grep -q LISTEN; then

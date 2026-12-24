@@ -91,7 +91,7 @@ async function settleTransfer(
     if (status === 'FAILED' || status === 'REVERSED') {
       await tx.wallet.update({
         where: { id: transaction.walletId },
-        data: { balance: { increment: transaction.amount } },
+        data: { balance: { increment: transaction.amount + transaction.fee } },
       });
       await tx.transaction.create({
         data: {
@@ -100,6 +100,7 @@ async function settleTransfer(
           employeeId: transaction.employeeId,
           type: 'REFUND',
           amount: transaction.amount,
+          fee: transaction.fee,
           status: 'SUCCESS',
           description: `Refund for reconciled ${status.toLowerCase()} transfer: ${transaction.paystackReference}`,
         },

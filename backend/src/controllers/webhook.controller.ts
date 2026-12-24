@@ -234,7 +234,7 @@ async function handleTransferFailed(data: unknown) {
     if (transaction.type === 'PAYROLL_DEBIT') {
       await tx.wallet.update({
         where: { id: transaction.walletId },
-        data: { balance: { increment: transaction.amount } },
+        data: { balance: { increment: transaction.amount + transaction.fee } },
       });
 
       // Create refund transaction record
@@ -245,6 +245,7 @@ async function handleTransferFailed(data: unknown) {
           employeeId: transaction.employeeId,
           type: 'REFUND',
           amount: transaction.amount,
+          fee: transaction.fee,
           status: 'SUCCESS',
           description: `Refund for failed transfer: ${reference}`,
         },
@@ -309,7 +310,7 @@ async function handleTransferReversed(data: unknown) {
     // Refund wallet
     await tx.wallet.update({
       where: { id: transaction.walletId },
-      data: { balance: { increment: transaction.amount } },
+      data: { balance: { increment: transaction.amount + transaction.fee } },
     });
 
     await tx.transaction.create({
@@ -319,6 +320,7 @@ async function handleTransferReversed(data: unknown) {
         employeeId: transaction.employeeId,
         type: 'REFUND',
         amount: transaction.amount,
+        fee: transaction.fee,
         status: 'SUCCESS',
         description: `Refund for reversed transfer: ${reference}`,
       },

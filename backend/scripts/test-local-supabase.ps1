@@ -30,6 +30,7 @@ try {
     $env:PAYSTACK_PUBLIC_KEY = 'pk_test_local_only'
     $env:PAYSTACK_BASE_URL = 'https://api.paystack.co'
     $env:BASE_URL = "http://127.0.0.1:$Port/api/v1"
+    $env:PAYROLL_FEE_PER_EMPLOYEE_KOBO = '50000'
     $env:GENERAL_RATE_LIMIT_MAX = '1000'
     $env:AUTH_RATE_LIMIT_MAX = '200'
     $env:PAYROLL_QUEUE_MODE = 'in-process'

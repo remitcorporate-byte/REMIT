@@ -8,6 +8,8 @@ import type {
   Employee,
   Notification,
   Paginated,
+  PayPreview,
+  PaySettings,
   Payroll,
   Stats,
   SystemStatus,
@@ -199,8 +201,11 @@ export const api = {
     request<Paginated<Employee>>(`/employees?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`).then(
       (r) => r.data,
     ),
-  createEmployee: (input: Omit<Employee, 'id' | 'isActive'>) =>
+  employee: (id: string) => request<ApiResponse<Employee>>(`/employees/${id}`).then((r) => r.data),
+  createEmployee: (input: Omit<Employee, 'id' | 'isActive' | 'pay'>) =>
     request<ApiResponse<Employee>>('/employees', { method: 'POST', body: JSON.stringify(input) }).then((r) => r.data),
+  payPreview: (input: PaySettings) =>
+    request<ApiResponse<PayPreview>>('/employees/pay-preview', { method: 'POST', body: JSON.stringify(input) }).then((r) => r.data),
   banks: () => request<ApiResponse<Bank[]>>('/employees/banks').then((r) => r.data),
   verifyBank: (input: { bankCode: string; accountNumber: string }) =>
     request<ApiResponse<BankVerification>>('/employees/verify-bank', {
@@ -226,6 +231,7 @@ export const api = {
   transactions: () => request<Paginated<Transaction>>('/transactions?limit=100').then((r) => r.data),
   exportTransactions: () => download('/transactions/export', 'transactions.csv'),
   exportPayroll: (id: string) => download(`/payrolls/${id}/export`, `payroll-${id}.csv`),
+  exportSchedule: (id: string, kind: 'paye' | 'pension') => download(`/payrolls/${id}/schedules/${kind}`, `${kind}-${id}.csv`),
   notifications: () =>
     request<Paginated<Notification> & { unreadCount: number }>('/notifications?limit=100').then((r) => ({
       notifications: r.data,
@@ -259,8 +265,18 @@ export const api = {
 export const formatNaira = (kobo = 0) =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(kobo / 100)
 
+/** With kobo, for payslips and deductions, where every kobo has to add up. */
+export const formatNairaExact = (kobo = 0) =>
+  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(kobo / 100)
+
 export const formatDate = (value?: string | null) =>
   value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : 'Not set'
 
 export const formatShortDate = (value?: string | null) =>
   value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium' }).format(new Date(value)) : 'Not set'
+
+/** Local time for a datetime-local field, which has no time zone of its own. */
+export const toDateTimeInput = (value: string | number | Date) => {
+  const date = new Date(value)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}

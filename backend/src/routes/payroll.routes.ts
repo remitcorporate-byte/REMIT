@@ -11,6 +11,7 @@ import {
   cancelPayroll,
   retryPayroll,
   exportPayroll,
+  exportSchedule,
 } from '../controllers/payroll.controller';
 import { protect, authorizePermission } from '../middleware/auth';
 import { requireActiveCompany } from '../middleware/activeCompany';
@@ -23,6 +24,8 @@ router.post('/schedule', authorizePermission('payroll.create'), requireActiveCom
 router.post('/drafts', authorizePermission('payroll.create'), requireActiveCompany, createPayrollDraft);
 router.get('/', authorizePermission('payroll.read'), getPayrolls);
 router.get('/:id/export', authorizePermission('payroll.export'), exportPayroll);
+// Holds tax and pension numbers, so it needs employee access as well as export.
+router.get('/:id/schedules/:kind', authorizePermission('payroll.export'), authorizePermission('employee.read'), exportSchedule);
 router.get('/:id', authorizePermission('payroll.read'), getPayroll);
 router.put('/:id', authorizePermission('payroll.update'), requireActiveCompany, updatePayrollDraft);
 router.put('/:id/submit', authorizePermission('payroll.submit'), requireActiveCompany, submitPayroll);

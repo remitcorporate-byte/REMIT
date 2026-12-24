@@ -82,7 +82,7 @@ export default function PayrollScreen() {
                 />
                 <MaterialIcons color={colors.muted} name="chevron-right" size={22} />
               </View>
-              <Text style={styles.amount}>{formatNaira(payroll.totalAmount)}</Text>
+              <Text style={styles.amount}>{formatNaira(payroll.totalDebit)}</Text>
               <Text style={styles.meta}>
                 {payroll.employeeCount} {payroll.employeeCount === 1 ? 'person' : 'people'} · Payday{' '}
                 {formatDate(payroll.scheduledDate)}

@@ -34,7 +34,7 @@ const privacy: LegalDocument = {
     { title: 'If you are an employee', body: <p>Your employer gives us your details so it can pay you. Please ask your employer first if something is wrong or you want to see your records. You can also write to us, and we will work with your employer to answer you.</p> },
     { title: 'What we collect', body: <>
       <h3>Employees</h3>
-      <List items={['Name, email address and phone number', 'Job title and department', 'Salary, pay dates and payment history', 'Bank name, account number and account name']} />
+      <List items={['Name, email address and phone number', 'Job title and department', 'Salary, pay dates and payment history', 'Bank name, account number and account name', 'If the employer uses tax or pension calculation: tax ID, yearly rent, pension provider and pension PIN']} />
       <h3>Company owners and staff who use Paymeo</h3>
       <List items={['Name, work email address, role and password', 'Company name, email address, phone number and address', 'What you do in Paymeo, such as preparing or approving a payroll', 'Messages you send to support']} />
       <h3>Technical data</h3>
@@ -44,6 +44,7 @@ const privacy: LegalDocument = {
     { title: 'Why we use it, and our legal basis', body: <Table head={['What we do', 'Legal basis']} rows={[
       ['Set up and run a company account', 'Our contract with the company'],
       ['Keep employee records, pay salaries and make payslips', 'The employer’s contract with its employees'],
+      ['Work out tax and pension, and prepare the schedules', 'The employer’s legal duties'],
       ['Keep accounts secure, prevent fraud and record who did what', 'Our legitimate interest in keeping money and data safe'],
       ['Answer support requests and fix problems', 'Our contract, and our legitimate interest in running a good service'],
       ['Remember light or dark mode', 'Your consent, which you can withdraw at any time'],
@@ -67,7 +68,7 @@ const privacy: LegalDocument = {
       <p>When we no longer have a lawful reason to keep data, we delete it or make it anonymous.</p>
     </> },
     { title: 'How we protect it', body: <>
-      <List items={['Bank account numbers are encrypted in our database.', 'Passwords are stored in a scrambled form that we can’t read.', 'Data is encrypted while it travels between your device and Paymeo.', 'Each role sees only what it needs, and important actions are recorded.']} />
+      <List items={['Bank account numbers, tax IDs and pension PINs are encrypted in our database.', 'Passwords are stored in a scrambled form that we can’t read.', 'Data is encrypted while it travels between your device and Paymeo.', 'Each role sees only what it needs, and important actions are recorded.']} />
       <p>No system is completely secure. If a breach is likely to put people at risk, we will tell the Nigeria Data Protection Commission within 72 hours of finding out. If the risk to you is high, you will be told straight away. Where the data belongs to an employer's records, we will tell the employer so it can do the same.</p>
     </> },
     { title: 'Your rights', body: <>
@@ -75,7 +76,7 @@ const privacy: LegalDocument = {
       <List items={['confirm whether we hold data about you, and give you a copy', 'correct data that is wrong, out of date or incomplete', 'delete data we no longer have a lawful reason to keep', 'limit how we use your data while a question is being settled', 'stop using your data, where you object and we have no overriding reason to continue', 'send your data to you, or to another service, in a commonly used format']} />
       <p>If you gave consent, you can withdraw it at any time. That doesn't affect what we did before you withdrew it.</p>
       <p>We don't make decisions about you by computer alone. A person approves every payroll.</p>
-      <p>To use any of these rights, email <Email />. We may need to check who you are first. Some records, such as proof of salary payments, may have to be kept by law even if you ask us to delete them.</p>
+      <p>To use any of these rights, email <Email />. We may need to check who you are first. Some records, such as proof of salary and tax payments, may have to be kept by law even if you ask us to delete them.</p>
     </> },
     { title: 'Complaints', body: <p>Please tell us first, so we can try to put it right. You can also complain to the Nigeria Data Protection Commission at <a href="https://ndpc.gov.ng" target="_blank" rel="noopener noreferrer">ndpc.gov.ng</a>.</p> },
     { title: 'Cookies and other websites', body: <p>Our <a href="/cookies">cookie policy</a> lists everything we save on your device. Paymeo also links to other websites, such as Paystack. They have their own privacy policies, and we don't control them.</p> },
@@ -110,18 +111,18 @@ const terms: LegalDocument = {
   sections: [
     { title: 'About these terms', body: <p>Paymeo is run by Apex Ledger Concept (“Paymeo”, “we”, “us”). By creating a workspace, you agree to these terms for your company and confirm that you are allowed to do so. If you don't agree, please don't use Paymeo.</p> },
     { title: 'What Paymeo does', body: <>
-      <p>Paymeo helps your company keep employee records, prepare and approve payroll, pay salaries through Paystack and make payslips.</p>
+      <p>Paymeo helps your company keep employee records, prepare and approve payroll, pay salaries through Paystack and make payslips. It can also work out tax and pension amounts.</p>
       <p>Paymeo is not a bank. Payments are processed by Paystack, and Paystack's terms also apply to them.</p>
     </> },
     { title: 'Your account', body: <List items={['Give correct details about yourself and your company, and keep them up to date.', 'Keep your password and approval codes private.', 'Give each person the right role. Your company is responsible for what its users do in Paymeo.', 'Tell us straight away if you think someone else has used your account.']} /> },
     { title: 'Paying salaries', body: <List items={[
-      'Your company must add enough money to cover the salaries before a payroll can be paid.',
+      'Your company must add enough money to cover the salaries and any Paymeo fee before a payroll can be paid.',
       'Check names, bank accounts and amounts before you approve. We send what your company approves.',
       'A salary sent to the wrong account because of details your company gave us may not be recoverable. Tell us quickly and we will help where we can.',
-      'Banks and Paystack can delay or reject a payment. If a salary payment fails and the money comes back, it returns to your Paymeo balance.',
+      'Banks and Paystack can delay or reject a payment. If a salary payment fails and the money comes back, it returns to your Paymeo balance, along with any Paymeo fee for that payment.',
     ]} /> },
-    { title: 'Tax and pension', body: <p>Paymeo doesn't work out or pay tax or pension for you. Your company is responsible for working out the amounts, sending returns and paying the tax office and pension providers on time. Paymeo doesn't give tax or legal advice.</p> },
-    { title: 'Fees', body: <p>Paystack may take a fee from money your company adds. If it does, we show the fee on that transaction. If we introduce or change a Paymeo fee, we will tell you first, and it won't apply to a payroll your company has already approved.</p> },
+    { title: 'Tax and pension', body: <p>Paymeo works out tax and pension from the details your company enters. Your company is still responsible for checking the amounts, sending returns and paying the tax office and pension providers on time. Paymeo doesn't give tax or legal advice.</p> },
+    { title: 'Fees', body: <p>Paystack may take a fee from money your company adds. If it does, we show the fee on that transaction. If a payroll has a Paymeo fee, we show it before the payroll is approved. We will tell you before we introduce or change a Paymeo fee, and it won't apply to a payroll your company has already approved.</p> },
     { title: 'Your Paymeo balance', body: <p>Your balance shows money your company has added to pay salaries. It is not a savings or bank account and earns no interest. Paystack holds and moves the money.</p> },
     { title: 'Personal data', body: <>
       <p>Your company decides which employee data to put in Paymeo. It must have a lawful reason to share that data, and must tell its employees about it.</p>

@@ -8,37 +8,61 @@ import { getPaginationParams, paginatedResponse } from '../utils/formatters';
 import { getNextPaymentDate } from '../utils/dateHelpers';
 import { auditService } from '../services/audit.service';
 import { accountNumberLast4, decryptField, encryptField } from '../utils/crypto';
+import config from '../config';
+import { calculatePay } from '../payroll/payCalculator';
 import { roleHasPermission } from '../auth/permissions';
 
+
+const optionalText = z.string().trim().max(60).nullish();
+const payFields = {
+  payeEnabled: z.boolean().optional(),
+  pensionEnabled: z.boolean().optional(),
+  annualRent: z.number().int('Annual rent must be a whole number of kobo').nonnegative('Annual rent cannot be negative').max(1e13).optional(),
+};
+const deductionFields = { ...payFields, taxId: optionalText, pensionProvider: optionalText, pensionPin: optionalText };
+
+const payPreviewSchema = z.object({
+  salary: z.number().int('Salary must be a whole number of kobo').positive('Salary must be positive').max(1e13),
+  paymentFrequency: z.enum(['WEEKLY', 'BIWEEKLY', 'MONTHLY']).default('MONTHLY'),
+  ...payFields,
+});
+
+/** Tax and pension numbers are personal, so they are encrypted like bank accounts. */
+function encryptedDeductionIds(body: { taxId?: string | null; pensionPin?: string | null }) {
+  const store = (value?: string | null) => (value === undefined ? undefined : value ? encryptField(value) : null);
+  return { taxId: store(body.taxId), pensionPin: store(body.pensionPin) };
+}
 
 const createEmployeeSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Invalid email'),
-  phone: z.string().optional(),
+  phone: z.string().nullish(),
   bankName: z.string().min(1, 'Bank name is required'),
   bankCode: z.string().min(1, 'Bank code is required'),
   accountNumber: z.string().min(10, 'Account number must be at least 10 digits'),
   salary: z.number().int('Salary must be a whole number of kobo').positive('Salary must be positive'), // in kobo
   paymentFrequency: z.enum(['WEEKLY', 'BIWEEKLY', 'MONTHLY']).default('MONTHLY'),
-  nextPaymentDate: z.string().datetime().optional(),
-  department: z.string().optional(),
-  position: z.string().optional(),
+  nextPaymentDate: z.string().datetime().nullish(),
+  department: z.string().nullish(),
+  position: z.string().nullish(),
+  ...deductionFields,
 });
 
 const updateEmployeeSchema = z.object({
   firstName: z.string().min(1).optional(),
   lastName: z.string().min(1).optional(),
   email: z.string().email().optional(),
-  phone: z.string().optional(),
+  phone: z.string().nullish(),
   bankName: z.string().min(1).optional(),
   bankCode: z.string().min(1).optional(),
   accountNumber: z.string().min(10).optional(),
   salary: z.number().int('Salary must be a whole number of kobo').positive().optional(),
   paymentFrequency: z.enum(['WEEKLY', 'BIWEEKLY', 'MONTHLY']).optional(),
-  nextPaymentDate: z.string().datetime().optional(),
-  department: z.string().optional(),
-  position: z.string().optional(),
+  nextPaymentDate: z.string().datetime().nullish(),
+  department: z.string().nullish(),
+  position: z.string().nullish(),
+  ...deductionFields,
 });
 
 const verifyBankSchema = z.object({
@@ -74,6 +98,44 @@ export function formatEmployeeAccountNumber<T extends { accountNumber: string; a
   const last4 = employee.accountNumberLast4 || accountNumberLast4(decryptField(employee.accountNumber));
   return { ...employee, accountNumber: `******${last4}` };
 }
+
+/** A stored tax or pension number: whole for people who manage employees, last four characters for the rest. */
+export function visibleIdentifier(value: string | null | undefined, role: Role) {
+  if (!value) return null;
+  const plain = decryptField(value);
+  return roleHasPermission(role, 'employee.manage') ? plain : `******${plain.slice(-4)}`;
+}
+
+type PayableRow = Parameters<typeof formatEmployeeAccountNumber>[0] & Parameters<typeof calculatePay>[0] & { taxId: string | null; pensionPin: string | null };
+
+/** An employee as the API returns it: identifiers shown by role, with their pay worked out. */
+function presentEmployee<T extends PayableRow>(employee: T, role: Role) {
+  const { annual: _annual, ...pay } = calculatePay(employee);
+  return {
+    ...formatEmployeeAccountNumber(employee, role),
+    taxId: visibleIdentifier(employee.taxId, role),
+    pensionPin: visibleIdentifier(employee.pensionPin, role),
+    pay: { ...pay, serviceFee: config.payroll.feePerEmployeeKobo },
+  };
+}
+
+// @desc    Work out tax, pension and take-home pay without saving anything
+// @route   POST /api/v1/employees/pay-preview
+export const previewPay = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = payPreviewSchema.parse(req.body);
+    res.json({
+      success: true,
+      data: {
+        ...calculatePay({ ...body, payeEnabled: body.payeEnabled ?? false, pensionEnabled: body.pensionEnabled ?? false }),
+        serviceFee: config.payroll.feePerEmployeeKobo,
+      },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) return next(new AppError(error.errors.map((e) => e.message).join(', '), 400));
+    next(error);
+  }
+};
 
 // @desc    List Paystack banks
 // @route   GET /api/v1/employees/banks
@@ -163,6 +225,11 @@ export const createEmployee = async (req: Request, res: Response, next: NextFunc
         paymentFrequency: body.paymentFrequency,
         nextPaymentDate: nextPayment,
         paystackRecipientCode,
+        payeEnabled: body.payeEnabled,
+        pensionEnabled: body.pensionEnabled,
+        annualRent: body.annualRent,
+        pensionProvider: body.pensionProvider || null,
+        ...encryptedDeductionIds(body),
       },
     });
 
@@ -177,7 +244,7 @@ export const createEmployee = async (req: Request, res: Response, next: NextFunc
 
     res.status(201).json({
       success: true,
-      data: formatEmployeeAccountNumber(employee, req.user.role),
+      data: presentEmployee(employee, req.user.role),
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -228,7 +295,7 @@ export const getEmployees = async (req: Request, res: Response, next: NextFuncti
 
     res.json(
       paginatedResponse(
-        employees.map((employee) => formatEmployeeAccountNumber(employee, req.user!.role)),
+        employees.map((employee) => presentEmployee(employee, req.user!.role)),
         total,
         page,
         limit
@@ -276,7 +343,7 @@ export const getEmployee = async (req: Request, res: Response, next: NextFunctio
 
     res.json({
       success: true,
-      data: formatEmployeeAccountNumber(employee, req.user.role),
+      data: presentEmployee(employee, req.user.role),
     });
   } catch (error) {
     next(error);
@@ -331,6 +398,7 @@ export const updateEmployee = async (req: Request, res: Response, next: NextFunc
       where: { id: req.params.id as string },
       data: {
         ...otherBody,
+        ...encryptedDeductionIds(body),
         ...(nextAccountNumber && {
           accountNumber: encryptField(nextAccountNumber),
           accountNumberLast4: accountNumberLast4(nextAccountNumber),
@@ -349,12 +417,12 @@ export const updateEmployee = async (req: Request, res: Response, next: NextFunc
       action: 'EMPLOYEE_UPDATED',
       entityType: 'Employee',
       entityId: employee.id,
-      metadata: { email: employee.email },
+      metadata: { email: employee.email, salary: employee.salary, payeEnabled: employee.payeEnabled, pensionEnabled: employee.pensionEnabled },
     });
 
     res.json({
       success: true,
-      data: formatEmployeeAccountNumber(employee, req.user.role),
+      data: presentEmployee(employee, req.user.role),
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -410,6 +478,6 @@ export const reactivateEmployee = async (req: Request, res: Response, next: Next
     if (!employee) throw new AppError('Employee not found', 404);
     const updated = await prisma.employee.update({ where: { id: employee.id }, data: { isActive: true } });
     await auditService.record({ companyId: req.user.companyId, userId: req.user.id, action: 'EMPLOYEE_REACTIVATED', entityType: 'Employee', entityId: employee.id, metadata: { email: employee.email } });
-    res.json({ success: true, data: formatEmployeeAccountNumber(updated, req.user.role) });
+    res.json({ success: true, data: presentEmployee(updated, req.user.role) });
   } catch (error) { next(error); }
 };

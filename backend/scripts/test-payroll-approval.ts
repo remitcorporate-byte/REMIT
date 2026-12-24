@@ -143,8 +143,8 @@ async function main() {
 
   const reservedWallet = await axios.get(`${BASE_URL}/wallet`, ownerAuth);
   assert(
-    reservedWallet.data.data.reservedBalance === 100_000,
-    'Approved payroll should reserve its exact amount'
+    reservedWallet.data.data.reservedBalance === 150_000,
+    'Approved payroll should reserve its salaries plus the NGN 500 fee'
   );
 
   await axios.put(

@@ -40,6 +40,7 @@ export function TransactionRow({ transaction }: { transaction: Transaction }) {
           <Text numberOfLines={1} style={styles.title}>{title}</Text>
           <Text style={styles.meta}>
             {meta.label} · {formatDateTime(transaction.createdAt)}
+            {transaction.fee && transaction.type !== 'DEPOSIT' ? ` · + ${formatNaira(transaction.fee)} fee` : ''}
           </Text>
         </View>
         <View style={styles.amountCol}>

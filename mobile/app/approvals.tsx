@@ -70,14 +70,14 @@ export default function ApprovalsScreen() {
         <Text style={styles.sectionTitle}>Waiting for decision ({pendingRuns.length})</Text>
         {pendingRuns.length ? (
           pendingRuns.map((run) => {
-            const covered = available >= run.totalAmount;
+            const covered = available >= run.totalDebit;
             const blocker = getApprovalBlocker(run, user, team.data);
             return (
               <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => pressed && styles.pressed}>
                 <Card style={styles.runCard}>
                   <View style={styles.runTop}>
-                    <Text style={styles.amount}>{formatNaira(run.totalAmount)}</Text>
-                    <Badge label={covered ? 'Wallet covers run' : `Shortfall ${formatNaira(run.totalAmount - available)}`} tone={covered ? 'success' : 'danger'} />
+                    <Text style={styles.amount}>{formatNaira(run.totalDebit)}</Text>
+                    <Badge label={covered ? 'Wallet covers run' : `Shortfall ${formatNaira(run.totalDebit - available)}`} tone={covered ? 'success' : 'danger'} />
                   </View>
                   <Text style={styles.meta}>
                     {run.employeeCount} people · Payday {formatDate(run.scheduledDate)}
@@ -104,7 +104,7 @@ export default function ApprovalsScreen() {
             <Pressable key={run.id} onPress={() => router.push(`/payroll/${run.id}`)} style={({ pressed }) => pressed && styles.pressed}>
               <Card style={styles.historyRow}>
                 <View style={styles.copy}>
-                  <Text style={styles.rowTitle}>{formatNaira(run.totalAmount)}</Text>
+                  <Text style={styles.rowTitle}>{formatNaira(run.totalDebit)}</Text>
                   <Text style={styles.meta}>
                     {run.employeeCount} people · {formatDate(run.scheduledDate)}
                   </Text>

@@ -14,7 +14,7 @@ export function PageState({ loading, error, onRetry, children }: {
     return (
       <div className="card grid min-h-48 place-items-center gap-3 text-center text-red-800">
         <AlertTriangle />
-        <strong>Backend connection issue</strong>
+        <strong>Could not load this page</strong>
         <p className="max-w-xl text-sm">{error}</p>
         <button className="btn-secondary" onClick={onRetry}>
           <RefreshCw size={16} /> Retry

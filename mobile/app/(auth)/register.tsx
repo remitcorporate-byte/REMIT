@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/src/auth/auth-provider';
 import { BrandLockup } from '@/src/components/brand-mark';
+import { LegalAgreement } from '@/src/components/legal-links';
 import { Button, ErrorMessage, Field, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { useColors } from '@/src/theme/theme-provider';
@@ -70,6 +71,7 @@ export default function RegisterScreen() {
           />
           <Text style={styles.hint}>Use at least 8 characters.</Text>
           <ErrorMessage message={error} />
+          <LegalAgreement />
           <Button disabled={!complete} loading={loading} onPress={handleRegister} title="Create account" />
           <Text style={styles.footer}>
             Already registered? <Link href="/(auth)/login" style={styles.link}>Sign in</Link>

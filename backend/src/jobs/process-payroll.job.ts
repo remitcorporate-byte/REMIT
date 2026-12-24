@@ -6,6 +6,7 @@ import { getNextPaymentDate } from '../utils/dateHelpers';
 import { auditService } from '../services/audit.service';
 import { decryptField } from '../utils/crypto';
 import { classifyTransferError } from '../utils/transferErrors';
+import { walletCost } from '../payroll/payrollMoney';
 import { releaseFunds } from '../services/walletReservation';
 
 
@@ -116,7 +117,7 @@ export async function processPayroll(data: ProcessPayrollData) {
         include: {
           payrollEmployees: {
             where: { status: 'PENDING' },
-            select: { amount: true },
+            select: { amount: true, serviceFee: true },
           },
         },
       });
@@ -125,7 +126,7 @@ export async function processPayroll(data: ProcessPayrollData) {
         throw new Error('Payroll not found');
       }
 
-      const pendingAmount = payroll.payrollEmployees.reduce((sum: number, pe: { amount: number }) => sum + pe.amount, 0);
+      const pendingAmount = walletCost(payroll.payrollEmployees);
 
       if (!payroll.reservationReleasedAt) {
         await releaseFunds(tx, companyId, pendingAmount);
@@ -156,7 +157,7 @@ export async function processPayroll(data: ProcessPayrollData) {
       throw new Error('Payroll not found');
     }
 
-    const pendingAmount = payroll.payrollEmployees.reduce((sum: number, pe: { amount: number }) => sum + pe.amount, 0);
+    const pendingAmount = walletCost(payroll.payrollEmployees);
 
     if (pendingAmount === 0) {
       await prisma.payroll.update({
@@ -230,8 +231,8 @@ export async function processPayroll(data: ProcessPayrollData) {
           if (existing?.status === 'PENDING') return existing;
 
           const debited = await tx.wallet.updateMany({
-            where: { id: wallet.id, balance: { gte: pe.amount } },
-            data: { balance: { decrement: pe.amount } },
+            where: { id: wallet.id, balance: { gte: pe.amount + pe.serviceFee } },
+            data: { balance: { decrement: pe.amount + pe.serviceFee } },
           });
           if (debited.count !== 1) throw new Error(`Insufficient balance for employee ${employee.id}`);
 
@@ -263,6 +264,7 @@ export async function processPayroll(data: ProcessPayrollData) {
               payrollEmployeeId: pe.id,
               type: 'PAYROLL_DEBIT',
               amount: pe.amount,
+              fee: pe.serviceFee,
               status: 'PENDING',
               description: `Payroll payment to ${employee.firstName} ${employee.lastName}`,
               paystackReference: deterministicReference,
@@ -359,7 +361,7 @@ export async function processPayroll(data: ProcessPayrollData) {
               if (transition.count !== 1) return;
               await tx.wallet.update({
                 where: { id: wallet.id },
-                data: { balance: { increment: pe.amount } },
+                data: { balance: { increment: pe.amount + pe.serviceFee } },
               });
               await tx.transaction.create({
                 data: {
@@ -368,6 +370,7 @@ export async function processPayroll(data: ProcessPayrollData) {
                   employeeId: employee.id,
                   type: 'REFUND',
                   amount: pe.amount,
+                  fee: pe.serviceFee,
                   status: 'SUCCESS',
                   description: `Refund for rejected transfer: ${reference}`,
                 },

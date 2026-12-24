@@ -310,7 +310,13 @@ model Employee {
   accountNumber         String
   accountNumberLast4    String?
   accountName           String
-  salary                BigInt // in kobo
+  salary                BigInt // in kobo, before deductions, for one pay period
+  payeEnabled           Boolean          @default(false)
+  pensionEnabled        Boolean          @default(false)
+  annualRent            BigInt           @default(0) // in kobo, for rent relief
+  taxId                 String? // encrypted
+  pensionProvider       String?
+  pensionPin            String? // encrypted
   department            String?
   position              String?
   paymentFrequency      PaymentFrequency @default(MONTHLY)
@@ -345,7 +351,8 @@ model Payroll {
   processingAttempt     Int           @default(0)
   failureReason         String?
   status                PayrollStatus @default(DRAFT)
-  totalAmount           BigInt           @default(0) // in kobo
+  totalAmount           BigInt        @default(0) // in kobo, sent to employees
+  serviceFee            BigInt        @default(0) // in kobo, Paymeo's fee for the whole run
   employeeCount         Int           @default(0)
   note                  String?
   createdAt             DateTime      @default(now())
@@ -366,13 +373,18 @@ model Payroll {
 }
 
 model PayrollEmployee {
-  id         String            @id @default(uuid())
-  payrollId  String
-  employeeId String
-  amount     BigInt // in kobo
-  status     TransactionStatus @default(PENDING)
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  id              String            @id @default(uuid())
+  payrollId       String
+  employeeId      String
+  amount          BigInt // in kobo, take-home pay sent to the employee
+  grossAmount     BigInt? // in kobo; empty on runs made before deductions existed
+  payeAmount      BigInt            @default(0) // in kobo, withheld for the tax office
+  employeePension BigInt            @default(0) // in kobo, withheld for the pension provider
+  employerPension BigInt            @default(0) // in kobo, owed by the company on top of gross
+  serviceFee      BigInt            @default(0) // in kobo, charged with the transfer and refunded with it
+  status          TransactionStatus @default(PENDING)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   payroll     Payroll      @relation(fields: [payrollId], references: [id])
   employee    Employee     @relation(fields: [employeeId], references: [id])
@@ -391,7 +403,7 @@ model Transaction {
   payrollEmployeeId       String?           @unique
   type                    TransactionType
   amount                  BigInt // in kobo
-  fee                     BigInt            @default(0) // in kobo, kept by Paystack from a deposit
+  fee                     BigInt            @default(0) // in kobo: kept by Paystack from a deposit, or Paymeo's fee on a salary
   status                  TransactionStatus @default(PENDING)
   description             String?
   paystackReference       String?           @unique

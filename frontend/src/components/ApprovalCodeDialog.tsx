@@ -14,7 +14,7 @@ import { toast } from '@/components/shadcn/sonner'
 import type { Payroll } from '@/types'
 
 type ApprovalCodeDialogProps = {
-  payroll: Pick<Payroll, 'id' | 'totalAmount' | 'employeeCount' | 'scheduledDate' | 'note'> | null
+  payroll: Pick<Payroll, 'id' | 'totalAmount' | 'serviceFee' | 'totalDebit' | 'employeeCount' | 'scheduledDate' | 'note'> | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onApproved: () => void
@@ -94,8 +94,18 @@ export function ApprovalCodeDialog({ payroll, open, onOpenChange, onApproved }: 
             </DialogHeader>
             <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total amount</span>
+                <span className="text-muted-foreground">Take-home pay</span>
                 <strong className="tabular-nums">{formatNaira(payroll.totalAmount)}</strong>
+              </div>
+              {payroll.serviceFee > 0 ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Paymeo fee</span>
+                  <strong className="tabular-nums">{formatNaira(payroll.serviceFee)}</strong>
+                </div>
+              ) : null}
+              <div className="flex items-center justify-between border-b border-border pb-2">
+                <span className="text-muted-foreground">Total from wallet</span>
+                <strong className="tabular-nums">{formatNaira(payroll.totalDebit)}</strong>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Employees</span>
@@ -127,7 +137,7 @@ export function ApprovalCodeDialog({ payroll, open, onOpenChange, onApproved }: 
             <DialogHeader>
               <DialogTitle>Enter 6-digit approval code</DialogTitle>
               <DialogDescription>
-                Check your email for the one-time approval code for this {formatNaira(payroll.totalAmount)} payroll run.
+                Check your email for the one-time approval code for this {formatNaira(payroll.totalDebit)} payroll run.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center gap-3 py-3">

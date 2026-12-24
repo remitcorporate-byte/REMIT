@@ -31,9 +31,24 @@ export const prisma = client.$extends({
       balance: { needs: { balance: true }, compute: (row) => Number(row.balance) },
       reservedBalance: { needs: { reservedBalance: true }, compute: (row) => Number(row.reservedBalance) },
     },
-    employee: { salary: { needs: { salary: true }, compute: (row) => Number(row.salary) } },
-    payroll: { totalAmount: { needs: { totalAmount: true }, compute: (row) => Number(row.totalAmount) } },
-    payrollEmployee: { amount: { needs: { amount: true }, compute: (row) => Number(row.amount) } },
+    employee: {
+      salary: { needs: { salary: true }, compute: (row) => Number(row.salary) },
+      annualRent: { needs: { annualRent: true }, compute: (row) => Number(row.annualRent) },
+    },
+    payroll: {
+      totalAmount: { needs: { totalAmount: true }, compute: (row) => Number(row.totalAmount) },
+      serviceFee: { needs: { serviceFee: true }, compute: (row) => Number(row.serviceFee) },
+      /** What the wallet must cover: everyone's take-home pay plus the fee. */
+      totalDebit: { needs: { totalAmount: true, serviceFee: true }, compute: (row) => Number(row.totalAmount) + Number(row.serviceFee) },
+    },
+    payrollEmployee: {
+      amount: { needs: { amount: true }, compute: (row) => Number(row.amount) },
+      grossAmount: { needs: { grossAmount: true }, compute: (row) => (row.grossAmount === null ? null : Number(row.grossAmount)) },
+      payeAmount: { needs: { payeAmount: true }, compute: (row) => Number(row.payeAmount) },
+      employeePension: { needs: { employeePension: true }, compute: (row) => Number(row.employeePension) },
+      employerPension: { needs: { employerPension: true }, compute: (row) => Number(row.employerPension) },
+      serviceFee: { needs: { serviceFee: true }, compute: (row) => Number(row.serviceFee) },
+    },
     transaction: {
       amount: { needs: { amount: true }, compute: (row) => Number(row.amount) },
       fee: { needs: { fee: true }, compute: (row) => Number(row.fee) },

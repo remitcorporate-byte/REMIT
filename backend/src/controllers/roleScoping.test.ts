@@ -123,6 +123,31 @@ describe('role-scoped API responses and notifications', () => {
     expect(hrData.employees.departmentDistribution).toEqual({ Engineering: { count: 1, payroll: 500000 } });
   });
 
+  it('hides earnings, tax and pension in payroll detail without employee.read', async () => {
+    vi.stubEnv('FIELD_ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
+    const row = { id: 'r1', amount: 11009000, serviceFee: 50000, grossAmount: 12000000, payeAmount: 31000, employeePension: 960000, employerPension: 1200000, employee: { id: 'e1', taxId: encryptField('TIN-20260011'), pensionPin: null } };
+    const load = async (role: string) => {
+      vi.mocked(prisma.payroll.findFirst).mockResolvedValue({ id: 'p1', payrollEmployees: [row] } as any);
+      const res = makeRes();
+      await getPayroll({ user: { id: 'u1', role, companyId: 'co-1' }, params: { id: 'p1' } } as any, res, vi.fn());
+      return res.json.mock.calls[0][0].data;
+    };
+
+    const viewer = await load('VIEWER');
+    expect(viewer.payrollEmployees).toEqual([{ id: 'r1', amount: 11009000, serviceFee: 50000, employee: row.employee }]);
+    // The query itself leaves these out for a Viewer, so the row above never holds them outside this test.
+    const viewerSelect = vi.mocked(prisma.payroll.findFirst).mock.lastCall![0]!.include!.payrollEmployees as any;
+    expect(viewerSelect.include.employee.select).not.toHaveProperty('taxId');
+    expect(viewerSelect.include.employee.select).not.toHaveProperty('pensionPin');
+    expect(viewer.deductions).toBeUndefined();
+
+    const admin = await load('ADMIN');
+    expect(admin.payrollEmployees[0].grossAmount).toBe(12000000);
+    expect(admin.deductions).toEqual({ paye: 31000, employeePension: 960000, employerPension: 1200000 });
+    expect(admin.payrollEmployees[0].employee.taxId).toBe('******0011');
+    expect((await load('HR')).payrollEmployees[0].employee.taxId).toBe('TIN-20260011');
+  });
+
   it('omits employee email and salary from payroll detail select without employee.read', async () => {
     vi.mocked(prisma.payroll.findFirst).mockResolvedValue({
       id: 'p1',

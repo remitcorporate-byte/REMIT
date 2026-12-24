@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, Download, FileSpreadsheet } from 'lucide-react'
 import { api, formatDate, formatNaira, formatShortDate } from '@/api'
 import { useAuth } from '@/auth/AuthContext'
-import { PayrollDetailSheet } from '@/components/PayrollDetailSheet'
 import { Badge } from '@/components/shadcn/badge'
 import { Button } from '@/components/shadcn/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card'
@@ -15,7 +14,6 @@ import type { NavigateFn } from '@/navigation/appNavigation'
 
 export function ViewerHome({ onNavigate }: { onNavigate: NavigateFn }) {
   const { can } = useAuth()
-  const [selectedPayrollId, setSelectedPayrollId] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
 
   const dashboard = useLoad(api.dashboard)
@@ -173,7 +171,7 @@ export function ViewerHome({ onNavigate }: { onNavigate: NavigateFn }) {
                   <TableRow
                     key={run.id}
                     className="cursor-pointer"
-                    onClick={() => setSelectedPayrollId(run.id)}
+                    onClick={() => onNavigate('payrolls', { page: run.id })}
                   >
                     <TableCell className="font-semibold text-foreground">
                       {formatShortDate(run.scheduledDate)}
@@ -183,7 +181,7 @@ export function ViewerHome({ onNavigate }: { onNavigate: NavigateFn }) {
                       {run.employeeCount || run._count?.payrollEmployees || 0}
                     </TableCell>
                     <TableCell className="text-right font-bold tabular-nums text-foreground">
-                      {formatNaira(run.totalAmount)}
+                      {formatNaira(run.totalDebit)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusBadgeVariant(run.status)}>{labelFor(run.status)}</Badge>
@@ -261,10 +259,6 @@ export function ViewerHome({ onNavigate }: { onNavigate: NavigateFn }) {
         </CardContent>
       </Card>
 
-      <PayrollDetailSheet
-        payrollId={selectedPayrollId}
-        onClose={() => setSelectedPayrollId(null)}
-      />
     </div>
   )
 }

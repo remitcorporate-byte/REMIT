@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { api, formatDate, formatNaira } from '@/src/api/client';
+import { api, formatDate, formatNaira, formatNairaExact } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
 import {
   AvatarInitials,
@@ -82,7 +82,7 @@ export default function PayrollDetailsScreen() {
   }
 
   const available = wallet.data?.availableBalance ?? null;
-  const shortfall = data && available !== null ? Math.max(0, data.totalAmount - available) : 0;
+  const shortfall = data && available !== null ? Math.max(0, data.totalDebit - available) : 0;
 
   return (
     <Screen>
@@ -100,7 +100,12 @@ export default function PayrollDetailsScreen() {
                     : 'warning'
               }
             />
-            <Text style={styles.amount}>{formatNaira(data.totalAmount)}</Text>
+            <Text style={styles.amount}>{formatNaira(data.totalDebit)}</Text>
+            {data.serviceFee > 0 ? (
+              <Text style={styles.heroMeta}>
+                {formatNaira(data.totalAmount)} take-home pay + {formatNaira(data.serviceFee)} fee
+              </Text>
+            ) : null}
             <Text style={styles.heroMeta}>
               {data.employeeCount} {data.employeeCount === 1 ? 'person' : 'people'} · Payday{' '}
               {formatDate(data.scheduledDate)}
@@ -121,6 +126,17 @@ export default function PayrollDetailsScreen() {
                 label={shortfall === 0 ? 'Wallet covers this run' : `Shortfall of ${formatNaira(shortfall)}`}
                 tone={shortfall === 0 ? 'success' : 'danger'}
               />
+            </Card>
+          ) : null}
+
+          {data.deductions && data.deductions.paye + data.deductions.employeePension > 0 ? (
+            <Card style={styles.noticeCard}>
+              <Text style={styles.noticeTitle}>Tax and pension for this run</Text>
+              <Text style={styles.meta}>PAYE: {formatNairaExact(data.deductions.paye)}, due by the 10th of next month.</Text>
+              <Text style={styles.meta}>
+                Pension: {formatNairaExact(data.deductions.employeePension + data.deductions.employerPension)}, due within 7 working days.
+              </Text>
+              <Text style={styles.meta}>Your company pays these directly. Download the schedules on the Paymeo website.</Text>
             </Card>
           ) : null}
 

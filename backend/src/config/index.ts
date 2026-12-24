@@ -32,8 +32,13 @@ if (!isProduction) {
   }
 }
 
-if (isProduction && !process.env.RESEND_API_KEY) {
-  throw new Error('RESEND_API_KEY is required in production so email codes are not logged');
+if (isProduction && !process.env.BREVO_API_KEY && !process.env.RESEND_API_KEY) {
+  throw new Error('BREVO_API_KEY is required in production so email codes are not logged');
+}
+
+const feePerEmployeeKobo = Number(process.env.PAYROLL_FEE_PER_EMPLOYEE_KOBO || 0);
+if (!Number.isSafeInteger(feePerEmployeeKobo) || feePerEmployeeKobo < 0) {
+  throw new Error('PAYROLL_FEE_PER_EMPLOYEE_KOBO must be a whole number of kobo');
 }
 
 const config = {
@@ -66,8 +71,14 @@ const config = {
   },
 
   email: {
+    brevoApiKey: process.env.BREVO_API_KEY || '',
     resendApiKey: process.env.RESEND_API_KEY || '',
     from: process.env.EMAIL_FROM || 'Paymeo <no-reply@paymeo.app>',
+  },
+
+  payroll: {
+    /** Optional charge for each employee paid in a run. Off unless the server sets it. */
+    feePerEmployeeKobo,
   },
 
   paystack: {

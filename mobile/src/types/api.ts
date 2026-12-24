@@ -62,6 +62,23 @@ export type Wallet = {
   currency: string;
 };
 
+export type PayAmounts = {
+  gross: number;
+  paye: number;
+  employeePension: number;
+  employerPension: number;
+  net: number;
+  serviceFee: number;
+};
+
+export type PaySettings = {
+  salary: number;
+  paymentFrequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
+  payeEnabled: boolean;
+  pensionEnabled: boolean;
+  annualRent: number;
+};
+
 export type Employee = {
   id: string;
   firstName: string;
@@ -74,7 +91,15 @@ export type Employee = {
   accountNumberLast4?: string | null;
   accountName?: string;
   paystackRecipientCode?: string | null;
+  /** Before deductions, for one pay period. */
   salary: number;
+  payeEnabled: boolean;
+  pensionEnabled: boolean;
+  annualRent: number;
+  taxId?: string | null;
+  pensionProvider?: string | null;
+  pensionPin?: string | null;
+  pay: PayAmounts;
   department?: string | null;
   position?: string | null;
   paymentFrequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
@@ -166,6 +191,10 @@ export type Payroll = {
   failureReason?: string | null;
   status: PayrollStatus;
   totalAmount: number;
+  serviceFee: number;
+  /** Salaries plus Paymeo's fee: what the wallet must cover. */
+  totalDebit: number;
+  deductions?: { paye: number; employeePension: number; employerPension: number };
   employeeCount: number;
   note?: string | null;
   createdById?: string | null;
@@ -174,6 +203,7 @@ export type Payroll = {
   payrollEmployees?: {
     id: string;
     amount: number;
+    grossAmount?: number | null;
     status: Transaction['status'];
     employee: Pick<Employee, 'id' | 'firstName' | 'lastName' | 'bankName'> & {
       email?: string;
@@ -187,6 +217,7 @@ export type Transaction = {
   id: string;
   type: 'DEPOSIT' | 'WITHDRAWAL' | 'PAYROLL_DEBIT' | 'REFUND';
   amount: number;
+  fee?: number;
   status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REVERSED';
   description?: string | null;
   paystackReference?: string | null;

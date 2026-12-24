@@ -13,7 +13,6 @@ import {
 } from 'lucide-react'
 import { api, formatNaira, formatShortDate } from '@/api'
 import { useAuth } from '@/auth/AuthContext'
-import { PayrollDetailSheet } from '@/components/PayrollDetailSheet'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,7 +60,6 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
   const payrolls = useLoad(() => api.payrolls(''))
   const employees = useLoad(() => api.employees(''))
 
-  const [selectedPayrollId, setSelectedPayrollId] = useState<string | null>(null)
   const [retryTarget, setRetryTarget] = useState<Payroll | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [failedDetails, setFailedDetails] = useState<Payroll[]>([])
@@ -101,7 +99,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
     return activeRuns[0] || null
   }, [dashboard.data?.upcomingPayrolls, allPayrolls])
 
-  const nextPaydayShortfall = nextPaydayRun ? Math.max(0, nextPaydayRun.totalAmount - available) : 0
+  const nextPaydayShortfall = nextPaydayRun ? Math.max(0, nextPaydayRun.totalDebit - available) : 0
 
   const pipelineByStage = useMemo(() => {
     return PIPELINE_STAGES.map((stage) => ({
@@ -132,7 +130,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
         issues.push({
           payrollId: run.id,
           employeeName: run.note || `Payroll (${formatShortDate(run.scheduledDate)})`,
-          amount: run.totalAmount,
+          amount: run.totalDebit,
           scheduledDate: run.scheduledDate,
           reason: run.failureReason,
         })
@@ -242,8 +240,8 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
     <div className="grid grid-cols-1 gap-4">
       {/* 1. Dense "Next payday" strip */}
       <Card className="border-primary/20">
-        <CardContent className="flex flex-col gap-4 p-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="grid gap-5 p-5">
+          <div className="grid grid-cols-2 gap-5 lg:grid-cols-5">
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Next payday</span>
               <p className="mt-0.5 truncate text-base font-extrabold text-foreground">
@@ -267,14 +265,14 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Run total</span>
               <p className="mt-0.5 text-base font-extrabold tabular-nums text-foreground">
-                {nextPaydayRun ? formatNaira(nextPaydayRun.totalAmount) : formatNaira(0)}
+                {nextPaydayRun ? formatNaira(nextPaydayRun.totalDebit) : formatNaira(0)}
               </p>
               <span className="text-xs text-muted-foreground">{nextPaydayRun?.note || 'Estimated payout'}</span>
             </div>
 
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Wallet available
+                In wallet
               </span>
               <p className="mt-0.5 text-base font-extrabold tabular-nums text-foreground">{formatNaira(available)}</p>
               <span className="text-xs text-muted-foreground">
@@ -298,7 +296,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {can('payroll.create') ? (
-              <Button onClick={() => onNavigate('payrolls', { preparePayroll: true })}>
+              <Button onClick={() => onNavigate('payrolls', { page: 'new' })}>
                 <Plus className="h-4 w-4" />
                 Prepare payroll
               </Button>
@@ -351,12 +349,12 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
                         >
                           <button
                             type="button"
-                            onClick={() => setSelectedPayrollId(run.id)}
+                            onClick={() => onNavigate('payrolls', { page: run.id })}
                             className="min-w-0 flex-1 text-left hover:opacity-85"
                           >
                             <div className="flex flex-wrap items-baseline gap-2">
                               <strong className="text-sm font-extrabold tabular-nums text-foreground">
-                                {formatNaira(run.totalAmount)}
+                                {formatNaira(run.totalDebit)}
                               </strong>
                               <span className="text-xs text-muted-foreground">
                                 {count} {count === 1 ? 'person' : 'people'} · {formatShortDate(run.scheduledDate)}
@@ -382,14 +380,14 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
                             ) : null}
 
                             {run.status === 'SCHEDULED' ? (
-                              <Button size="sm" variant="outline" onClick={() => setSelectedPayrollId(run.id)}>
+                              <Button size="sm" variant="outline" onClick={() => onNavigate('payrolls', { page: run.id })}>
                                 <CalendarClock className="h-3.5 w-3.5" />
                                 Inspect
                               </Button>
                             ) : null}
 
                             {run.status === 'PROCESSING' ? (
-                              <Button size="sm" variant="outline" onClick={() => setSelectedPayrollId(run.id)}>
+                              <Button size="sm" variant="outline" onClick={() => onNavigate('payrolls', { page: run.id })}>
                                 Track
                               </Button>
                             ) : null}
@@ -453,7 +451,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
                         <Badge variant="destructive">Failed transfer</Badge>
                       </div>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => setSelectedPayrollId(item.payrollId)}>
+                    <Button size="sm" variant="outline" onClick={() => onNavigate('payrolls', { page: item.payrollId })}>
                       Open
                     </Button>
                   </li>
@@ -496,7 +494,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
             </div>
           </div>
           {can('employee.manage') ? (
-            <Button size="sm" onClick={() => onNavigate('employees', { addEmployee: true })}>
+            <Button size="sm" onClick={() => onNavigate('employees', { page: 'new' })}>
               <UserPlus className="h-4 w-4" />
               Add employee
             </Button>
@@ -557,12 +555,6 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
         </CardContent>
       </Card>
 
-      <PayrollDetailSheet
-        payrollId={selectedPayrollId}
-        onClose={() => setSelectedPayrollId(null)}
-        onChanged={reloadAll}
-        availableBalance={dashboard.data?.availableBalance ?? null}
-      />
 
       <AlertDialog
         open={Boolean(retryTarget)}
@@ -574,7 +566,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Retry failed transfers?</AlertDialogTitle>
             <AlertDialogDescription>
-              Queue failed employee transfers from this {retryTarget ? formatNaira(retryTarget.totalAmount) : ''} run
+              Queue failed employee transfers from this {retryTarget ? formatNaira(retryTarget.totalDebit) : ''} run
               for another disbursement attempt.
             </AlertDialogDescription>
           </AlertDialogHeader>

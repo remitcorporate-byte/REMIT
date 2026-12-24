@@ -65,7 +65,7 @@ export function OwnerHome() {
 
   const data = dashboard.data;
   const pendingRuns = data?.pendingApprovalPayrolls || [];
-  const pendingTotal = pendingRuns.reduce((sum, run) => sum + run.totalAmount, 0);
+  const pendingTotal = pendingRuns.reduce((sum, run) => sum + run.totalDebit, 0);
   const nextScheduled = useMemo(
     () =>
       (data?.upcomingPayrolls || [])
@@ -141,7 +141,7 @@ export function OwnerHome() {
             <MaterialIcons color="#DCE9FA" name="event" size={15} />
             <Text style={styles.nextPaydayText}>
               {nextScheduled
-                ? `Next payday ${formatDate(nextScheduled.scheduledDate)} (${formatNaira(nextScheduled.totalAmount)})`
+                ? `Next payday ${formatDate(nextScheduled.scheduledDate)} (${formatNaira(nextScheduled.totalDebit)})`
                 : 'No upcoming payday scheduled'}
             </Text>
           </View>

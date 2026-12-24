@@ -12,6 +12,9 @@ import config from '../config';
 import { hashToken } from '../auth/tokens';
 import { sendEmail } from '../services/email.service';
 import { verifyHashedCode } from '../auth/otp';
+import { payrollLine, walletCost } from '../payroll/payrollMoney';
+import { visibleIdentifier } from './employee.controller';
+import { decryptField } from '../utils/crypto';
 import { getRolesWithPermission, roleHasPermission } from '../auth/permissions';
 
 
@@ -35,20 +38,55 @@ async function buildPayrollData(companyId: string, employeeIds: string[]) {
     throw new AppError('One or more employees are invalid or inactive', 400);
   }
 
-  const totalAmount = employees.reduce((sum, emp) => sum + emp.salary, 0);
-  return { employees, totalAmount };
+  const rows = employees.map(payrollLine);
+  return {
+    rows,
+    totals: {
+      totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
+      serviceFee: rows.reduce((sum, row) => sum + row.serviceFee, 0),
+      employeeCount: rows.length,
+    },
+  };
 }
 
 async function insufficientBalance(tx: DbTransaction, companyId: string, required: number) {
   const wallet = await tx.wallet.findUnique({ where: { companyId } });
   const available = wallet ? wallet.balance - wallet.reservedBalance : 0;
-  return new AppError(`Insufficient wallet balance. Required: ${required}, Available: ${available}`, 400);
+  return new AppError(`Insufficient wallet balance. This payroll needs NGN ${naira(required)} including any fee, and NGN ${naira(available)} is available.`, 400);
 }
 
 const changedMeanwhile = () =>
   new AppError('This payroll was just changed by someone else. Refresh and check it before trying again.', 409);
 
-function payrollInclude(includeEmployeeDetails = true) {
+type TaxFields = { grossAmount: number | null; payeAmount: number; employeePension: number; employerPension: number };
+
+/** Someone who may not see salaries gets what was sent, not what was earned or withheld. */
+function withoutPayDetails<T extends TaxFields>({ grossAmount: _g, payeAmount: _p, employeePension: _e, employerPension: _r, ...row }: T) {
+  return row;
+}
+
+/** Withheld money stays in the company's wallet; the company pays it on. This says how much. */
+function deductionTotals(rows: TaxFields[]) {
+  const total = (pick: (row: TaxFields) => number) => rows.reduce((sum, row) => sum + pick(row), 0);
+  return {
+    paye: total((row) => row.payeAmount),
+    employeePension: total((row) => row.employeePension),
+    employerPension: total((row) => row.employerPension),
+  };
+}
+
+const naira = (kobo: number) => (kobo / 100).toFixed(2);
+
+function sendCsv(res: Response, filename: string, rows: unknown[][]) {
+  // A leading = + - or @ would run as a formula when the file opens in Excel.
+  const cell = (value: unknown) => `"${String(value ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(rows.map((row) => row.map(cell).join(',')).join('\n'));
+}
+
+/** `forPayslips` adds encrypted tax and pension numbers: decrypt them with visibleIdentifier before replying. */
+function payrollInclude(includeEmployeeDetails = true, forPayslips = false) {
   return {
     createdBy: { select: { id: true, firstName: true, lastName: true, email: true } },
     approvedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -60,7 +98,16 @@ function payrollInclude(includeEmployeeDetails = true) {
             id: true,
             firstName: true,
             lastName: true,
-            ...(includeEmployeeDetails ? { email: true, salary: true } : {}),
+            ...(includeEmployeeDetails
+              ? {
+                  email: true,
+                  salary: true,
+                  position: true,
+                  department: true,
+                  paymentFrequency: true,
+                }
+              : {}),
+            ...(forPayslips ? { taxId: true, pensionProvider: true, pensionPin: true } : {}),
             bankName: true,
             accountNumberLast4: true,
             accountName: true,
@@ -86,7 +133,7 @@ export const createPayrollDraft = async (req: Request, res: Response, next: Next
     if (!req.user?.companyId) throw new AppError('No company associated with this user', 400);
 
     const body = payrollInputSchema.parse(req.body);
-    const { employees, totalAmount } = await buildPayrollData(req.user.companyId, body.employeeIds);
+    const { rows, totals } = await buildPayrollData(req.user.companyId, body.employeeIds);
 
     const payroll = await prisma.payroll.create({
       data: {
@@ -94,15 +141,9 @@ export const createPayrollDraft = async (req: Request, res: Response, next: Next
         createdById: req.user.id,
         scheduledDate: new Date(body.scheduledDate),
         status: 'DRAFT',
-        totalAmount,
-        employeeCount: employees.length,
+        ...totals,
         note: body.note,
-        payrollEmployees: {
-          create: employees.map((employee) => ({
-            employeeId: employee.id,
-            amount: employee.salary,
-          })),
-        },
+        payrollEmployees: { create: rows },
       },
       include: payrollInclude(),
     });
@@ -113,7 +154,7 @@ export const createPayrollDraft = async (req: Request, res: Response, next: Next
       action: 'PAYROLL_DRAFT_CREATED',
       entityType: 'Payroll',
       entityId: payroll.id,
-      metadata: { totalAmount, employeeCount: employees.length },
+      metadata: totals,
     });
 
     res.status(201).json({ success: true, data: payroll });
@@ -154,19 +195,10 @@ export const updatePayrollDraft = async (req: Request, res: Response, next: Next
     if (!existing) throw new AppError('Payroll not found', 404);
     if (existing.status !== 'DRAFT') throw new AppError(`Cannot edit payroll with status: ${existing.status}`, 400);
 
-    let totalAmount = existing.totalAmount;
-    let employeeCount = existing.employeeCount;
-    let employeeRows: Array<{ employeeId: string; amount: number }> | null = null;
-
-    if (body.employeeIds) {
-      const built = await buildPayrollData(req.user.companyId, body.employeeIds);
-      totalAmount = built.totalAmount;
-      employeeCount = built.employees.length;
-      employeeRows = built.employees.map((employee) => ({ employeeId: employee.id, amount: employee.salary }));
-    }
+    const built = body.employeeIds ? await buildPayrollData(req.user.companyId, body.employeeIds) : null;
 
     const payroll = await prisma.$transaction(async (tx) => {
-      if (employeeRows) {
+      if (built) {
         await tx.payrollEmployee.deleteMany({ where: { payrollId: existing.id } });
       }
 
@@ -175,13 +207,7 @@ export const updatePayrollDraft = async (req: Request, res: Response, next: Next
         data: {
           ...(body.scheduledDate && { scheduledDate: new Date(body.scheduledDate) }),
           ...(body.note !== undefined && { note: body.note }),
-          totalAmount,
-          employeeCount,
-          ...(employeeRows && {
-            payrollEmployees: {
-              create: employeeRows,
-            },
-          }),
+          ...(built && { ...built.totals, payrollEmployees: { create: built.rows } }),
         },
         include: payrollInclude(),
       });
@@ -193,7 +219,7 @@ export const updatePayrollDraft = async (req: Request, res: Response, next: Next
       action: 'PAYROLL_DRAFT_UPDATED',
       entityType: 'Payroll',
       entityId: payroll.id,
-      metadata: { totalAmount, employeeCount },
+      metadata: { totalAmount: payroll.totalAmount, serviceFee: payroll.serviceFee, employeeCount: payroll.employeeCount },
     });
 
     res.json({ success: true, data: payroll });
@@ -227,7 +253,7 @@ export const submitPayroll = async (req: Request, res: Response, next: NextFunct
       action: 'PAYROLL_SUBMITTED',
       entityType: 'Payroll',
       entityId: payroll.id,
-      metadata: { totalAmount: payroll.totalAmount, employeeCount: payroll.employeeCount },
+      metadata: { totalAmount: payroll.totalAmount, serviceFee: payroll.serviceFee, employeeCount: payroll.employeeCount },
     });
 
     res.json({ success: true, data: updated });
@@ -292,8 +318,8 @@ export const approvePayroll = async (req: Request, res: Response, next: NextFunc
         data: { status: 'SCHEDULED', approvedAt: new Date(), approvedById: approver.id },
       });
       if (claimed.count !== 1) throw changedMeanwhile();
-      if (!(await reserveFunds(tx, approver.companyId, payroll.totalAmount))) {
-        throw await insufficientBalance(tx, approver.companyId, payroll.totalAmount);
+      if (!(await reserveFunds(tx, approver.companyId, payroll.totalDebit))) {
+        throw await insufficientBalance(tx, approver.companyId, payroll.totalDebit);
       }
       return tx.payroll.findUniqueOrThrow({ where: { id: payroll.id }, include: payrollInclude() });
     });
@@ -304,7 +330,7 @@ export const approvePayroll = async (req: Request, res: Response, next: NextFunc
       action: 'PAYROLL_APPROVED',
       entityType: 'Payroll',
       entityId: payroll.id,
-      metadata: { totalAmount: payroll.totalAmount, employeeCount: payroll.employeeCount },
+      metadata: { totalAmount: payroll.totalAmount, serviceFee: payroll.serviceFee, employeeCount: payroll.employeeCount },
     });
 
     if (updated.scheduledDate <= new Date()) {
@@ -377,11 +403,31 @@ export const getPayroll = async (req: Request, res: Response, next: NextFunction
     const includeEmployeeDetails = roleHasPermission(req.user.role, 'employee.read');
     const payroll = await prisma.payroll.findFirst({
       where: { id: req.params.id as string, companyId: req.user.companyId },
-      include: payrollInclude(includeEmployeeDetails),
+      include: {
+        ...payrollInclude(includeEmployeeDetails, includeEmployeeDetails),
+        company: { select: { name: true, address: true } },
+      },
     });
 
     if (!payroll) throw new AppError('Payroll not found', 404);
-    res.json({ success: true, data: payroll });
+    const { role } = req.user;
+    res.json({
+      success: true,
+      data: includeEmployeeDetails
+        ? {
+            ...payroll,
+            deductions: deductionTotals(payroll.payrollEmployees),
+            payrollEmployees: payroll.payrollEmployees.map((row) => ({
+              ...row,
+              employee: {
+                ...row.employee,
+                taxId: visibleIdentifier(row.employee.taxId, role),
+                pensionPin: visibleIdentifier(row.employee.pensionPin, role),
+              },
+            })),
+          }
+        : { ...payroll, payrollEmployees: payroll.payrollEmployees.map(withoutPayDetails) },
+    });
   } catch (error) {
     next(error);
   }
@@ -407,8 +453,8 @@ export const cancelPayroll = async (req: Request, res: Response, next: NextFunct
       });
       if (claimed.count !== 1) throw changedMeanwhile();
       if (payroll.status === 'SCHEDULED' && !payroll.reservationReleasedAt) {
-        const unpaid = await tx.payrollEmployee.findMany({ where: { payrollId: payroll.id, status: 'PENDING' }, select: { amount: true } });
-        await releaseFunds(tx, payroll.companyId, unpaid.reduce((sum, row) => sum + row.amount, 0));
+        const unpaid = await tx.payrollEmployee.findMany({ where: { payrollId: payroll.id, status: 'PENDING' }, select: { amount: true, serviceFee: true } });
+        await releaseFunds(tx, payroll.companyId, walletCost(unpaid));
       }
       return tx.payroll.findUniqueOrThrow({ where: { id: payroll.id }, include: payrollInclude() });
     });
@@ -459,9 +505,9 @@ export const retryPayroll = async (req: Request, res: Response, next: NextFuncti
         // A crash mid-run leaves people PENDING with nothing sent. They need paying too.
         OR: [{ status: { in: ['FAILED', 'REVERSED'] } }, { status: 'PENDING', transaction: null }],
       },
-      select: { id: true, amount: true },
+      select: { id: true, amount: true, serviceFee: true },
     });
-    const retryAmount = retryableRows.reduce((sum, pe) => sum + pe.amount, 0);
+    const retryAmount = walletCost(retryableRows);
     if (retryAmount === 0) throw new AppError('No failed payroll employee rows to retry', 400);
 
     const companyId = req.user.companyId;
@@ -519,13 +565,18 @@ export const exportPayroll = async (req: Request, res: Response, next: NextFunct
 
     const rows = includeEmployeeDetails
       ? [
-          ['Employee', 'Email', 'Bank', 'Account Last 4', 'Amount Kobo', 'Status', 'Reference', 'Transfer Id'],
+          ['Employee', 'Email', 'Bank', 'Account Last 4', 'Gross Kobo', 'PAYE Kobo', 'Employee Pension Kobo', 'Employer Pension Kobo', 'Amount Kobo', 'Fee Kobo', 'Status', 'Reference', 'Transfer Id'],
           ...payroll.payrollEmployees.map((row) => [
             `${row.employee.firstName} ${row.employee.lastName}`,
             (row.employee as { email?: string }).email || '',
             row.employee.bankName,
             row.employee.accountNumberLast4 || '',
+            row.grossAmount ?? row.amount,
+            row.payeAmount,
+            row.employeePension,
+            row.employerPension,
             row.amount,
+            row.serviceFee,
             row.status,
             row.transaction?.paystackReference || '',
             row.transaction?.paystackTransferId || '',
@@ -544,9 +595,58 @@ export const exportPayroll = async (req: Request, res: Response, next: NextFunct
           ]),
         ];
 
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="payroll-${payroll.id}.csv"`);
-    res.send(rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n'));
+    sendCsv(res, `payroll-${payroll.id}.csv`, rows);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    What to file and pay for this run: PAYE to the tax office, pension to the provider
+// @route   GET /api/v1/payrolls/:id/schedules/:kind
+export const exportSchedule = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.companyId) throw new AppError('No company associated with this user', 400);
+    const kind = z.enum(['paye', 'pension']).safeParse(req.params.kind);
+    if (!kind.success) throw new AppError('Unknown schedule', 404);
+
+    const payroll = await prisma.payroll.findFirst({
+      where: { id: req.params.id as string, companyId: req.user.companyId },
+      include: {
+        payrollEmployees: {
+          // Someone whose transfer failed or was never sent has not been paid, so nothing is due for them yet.
+          where: { status: 'SUCCESS' },
+          orderBy: { createdAt: 'asc' },
+          include: { employee: { select: { firstName: true, lastName: true, taxId: true, pensionProvider: true, pensionPin: true } } },
+        },
+      },
+    });
+    if (!payroll) throw new AppError('Payroll not found', 404);
+
+    const name = (row: { employee: { firstName: string; lastName: string } }) => `${row.employee.firstName} ${row.employee.lastName}`;
+    const plain = (value: string | null) => (value ? decryptField(value) : '');
+    const { paye, employeePension, employerPension } = deductionTotals(payroll.payrollEmployees);
+    const rows = kind.data === 'paye'
+      ? [
+          ['Employee', 'Tax ID', 'Gross pay (NGN)', 'Employee pension (NGN)', 'PAYE (NGN)'],
+          ...payroll.payrollEmployees.filter((row) => row.payeAmount > 0).map((row) => [
+            name(row), plain(row.employee.taxId), naira(row.grossAmount ?? row.amount), naira(row.employeePension), naira(row.payeAmount),
+          ]),
+          ['Total', '', '', '', naira(paye)],
+        ]
+      : [
+          ['Employee', 'Pension provider', 'RSA PIN', 'Gross pay (NGN)', 'Employee 8% (NGN)', 'Employer 10% (NGN)', 'Total (NGN)'],
+          ...payroll.payrollEmployees.filter((row) => row.employeePension > 0).map((row) => [
+            name(row), row.employee.pensionProvider, plain(row.employee.pensionPin), naira(row.grossAmount ?? row.amount),
+            naira(row.employeePension), naira(row.employerPension), naira(row.employeePension + row.employerPension),
+          ]),
+          ['Total', '', '', '', naira(employeePension), naira(employerPension), naira(employeePension + employerPension)],
+        ];
+
+    await auditService.record({
+      companyId: req.user.companyId, userId: req.user.id, action: 'PAYROLL_SCHEDULE_EXPORTED',
+      entityType: 'Payroll', entityId: payroll.id, metadata: { kind: kind.data },
+    });
+    sendCsv(res, `${kind.data}-${payroll.id}.csv`, rows);
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { ArrowLeft, LifeBuoy, MessageSquare, Plus, Send, X } from 'lucide-react'
+import { LifeBuoy, Plus, Send } from 'lucide-react'
 import { api, formatDate, formatNaira } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { labelFor } from '../labels'
@@ -9,6 +9,7 @@ import { Notice } from '../components/ui/Notice'
 import { PageState } from '../components/ui/PageState'
 import { StatusPill } from '../components/ui/StatusPill'
 import { useLoad } from '../hooks/useLoad'
+import { useRouter } from '../navigation/router'
 import type {
   SupportTicket,
   SupportTicketCategory,
@@ -32,8 +33,12 @@ const initialForm = {
   related: '',
 }
 
+/** The Support section: every ticket, one conversation, or a new ticket. */
 export function SupportPage() {
   const { can } = useAuth()
+  const { page, navigate, goBack } = useRouter()
+  const composerOpen = page === 'new'
+  const selectedId = page && !composerOpen ? page : ''
   const workspace = useLoad(async () => {
     const [tickets, payrolls, transactions] = await Promise.all([
       api.supportTickets(),
@@ -42,17 +47,17 @@ export function SupportPage() {
     ])
     return { tickets, payrolls, transactions }
   })
-  const [selectedId, setSelectedId] = useState('')
   const [ticket, setTicket] = useState<SupportTicket | null>(null)
   const [ticketLoading, setTicketLoading] = useState(false)
   const [ticketError, setTicketError] = useState('')
-  const [composerOpen, setComposerOpen] = useState(false)
   const [form, setForm] = useState(initialForm)
   const [reply, setReply] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [actionError, setActionError] = useState('')
 
   useEffect(() => {
+    setActionError('')
+    setReply('')
     if (!selectedId) {
       setTicket(null)
       return
@@ -82,8 +87,7 @@ export function SupportPage() {
         ...(relatedType === 'transaction' && relatedId ? { transactionId: relatedId } : {}),
       })
       setForm(initialForm)
-      setComposerOpen(false)
-      setSelectedId(created.id)
+      navigate('support', { page: created.id, replace: true })
       workspace.reload()
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Could not create ticket')
@@ -127,21 +131,17 @@ export function SupportPage() {
   const tickets = workspace.data?.tickets || []
 
   return (
-    <PageState loading={workspace.loading} error={workspace.error} onRetry={workspace.reload}>
-      <div className="support-toolbar">
-        <div>
-          <strong>Resolution centre</strong>
+    <PageState loading={workspace.loading && !workspace.data} error={workspace.error} onRetry={workspace.reload}>
+      {page ? null : (
+        <div className="support-toolbar">
           <p>Report payment, wallet, payroll, or account issues and keep the conversation in one place.</p>
+          {can('support.create') ? (
+            <button className="btn-primary" onClick={() => navigate('support', { page: 'new' })}><Plus size={17} /> New ticket</button>
+          ) : null}
         </div>
-        {can('support.create') ? (
-          <button className="btn-primary" onClick={() => setComposerOpen((value) => !value)}>
-            {composerOpen ? <X size={17} /> : <Plus size={17} />}
-            {composerOpen ? 'Cancel' : 'New ticket'}
-          </button>
-        ) : null}
-      </div>
+      )}
 
-      {composerOpen ? (
+      {composerOpen && can('support.create') ? (
         <form className="card support-composer" onSubmit={createTicket}>
           <div className="support-composer-heading">
             <div><LifeBuoy size={20} /><strong>Tell us what happened</strong></div>
@@ -182,16 +182,19 @@ export function SupportPage() {
               <textarea className="field-control support-textarea" value={form.message} minLength={10} maxLength={5000} required onChange={(event) => setForm({ ...form, message: event.target.value })} placeholder="Share any error message, timing, and the result you expected." />
             </label>
           </div>
-          <button className="btn-primary support-submit" disabled={submitting}>{submitting ? 'Creating ticket…' : 'Submit ticket'}</button>
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" className="btn-secondary" onClick={goBack}>Cancel</button>
+            <button className="btn-primary" disabled={submitting}>{submitting ? 'Creating ticket…' : 'Submit ticket'}</button>
+          </div>
         </form>
       ) : null}
 
-      <div className={`support-workspace ${selectedId ? 'has-selection' : ''}`}>
+      {page ? null : (
         <section className="card support-ticket-list">
           <div className="support-section-heading"><div><h2>Your tickets</h2><p>{tickets.length} support conversations</p></div></div>
           <div className="support-ticket-rows">
             {tickets.map((item) => (
-              <button key={item.id} className={item.id === selectedId ? 'is-active' : ''} onClick={() => setSelectedId(item.id)}>
+              <button key={item.id} onClick={() => navigate('support', { page: item.id })}>
                 <div><span>{item.reference}</span><StatusPill value={item.status} /></div>
                 <strong>{item.subject}</strong>
                 <p>{item.messages[0]?.body || 'No messages yet'}</p>
@@ -201,12 +204,12 @@ export function SupportPage() {
             <EmptyState show={!tickets.length} text="No support tickets yet. Create one when you need help." />
           </div>
         </section>
+      )}
 
+      {selectedId ? (
         <section className="card support-thread">
-          {selectedId ? <button className="support-mobile-back" onClick={() => setSelectedId('')}><ArrowLeft size={16} /> All tickets</button> : null}
           {ticketLoading ? <LoadingState label="Loading conversation..." /> : null}
           {ticketError ? <Notice title="Could not load ticket" tone="danger">{ticketError}</Notice> : null}
-          {!selectedId ? <div className="support-thread-empty"><MessageSquare /><strong>Select a ticket</strong><p>Choose a conversation to see its details and replies.</p></div> : null}
           {ticket && !ticketLoading ? (
             <>
               <header className="support-thread-header">
@@ -233,7 +236,7 @@ export function SupportPage() {
             </>
           ) : null}
         </section>
-      </div>
+      ) : null}
     </PageState>
   )
 }

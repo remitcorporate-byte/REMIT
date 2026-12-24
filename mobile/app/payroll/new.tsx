@@ -37,7 +37,9 @@ export default function NewPayrollScreen() {
   }
 
   const activeEmployees = employees.data?.filter((employee) => employee.isActive) || [];
-  const total = activeEmployees.filter((employee) => selected.includes(employee.id)).reduce((sum, employee) => sum + employee.salary, 0);
+  const chosen = activeEmployees.filter((employee) => selected.includes(employee.id));
+  const fee = chosen.reduce((sum, employee) => sum + employee.pay.serviceFee, 0);
+  const total = chosen.reduce((sum, employee) => sum + employee.pay.net, 0) + fee;
   const parsedDate = scheduledDate ? new Date(scheduledDate) : null;
   const dateInvalid = Boolean(scheduledDate && (!parsedDate || Number.isNaN(parsedDate.getTime())));
   const startOfToday = new Date();
@@ -52,9 +54,11 @@ export default function NewPayrollScreen() {
     <Screen>
       <Text style={styles.intro}>Select employees, schedule the run, then submit the draft for approval.</Text>
       <HeroGradientCard style={styles.summary}>
-        <Text style={styles.summaryLabel}>Draft total</Text>
+        <Text style={styles.summaryLabel}>Total from wallet</Text>
         <Text style={styles.summaryAmount}>{formatNaira(total)}</Text>
-        <Text style={styles.summaryMeta}>{selected.length} employees selected</Text>
+        <Text style={styles.summaryMeta}>
+          {selected.length} {selected.length === 1 ? 'employee' : 'employees'} selected{fee ? ` · includes ${formatNaira(fee)} fee` : ''}
+        </Text>
       </HeroGradientCard>
       <DatePickerField label="Scheduled payday" onChange={setScheduledDate} value={scheduledDate} />
       {dateInvalid || dateInPast ? <ErrorMessage message={dateInvalid ? 'Enter a valid date.' : 'Choose today or a future date.'} /> : null}
@@ -82,7 +86,7 @@ export default function NewPayrollScreen() {
                   </Text>
                   <Text style={styles.employeeMeta}>{employee.department || employee.email}</Text>
                 </View>
-                <Text style={styles.salary}>{formatNaira(employee.salary)}</Text>
+                <Text style={styles.salary}>{formatNaira(employee.pay.net)}</Text>
               </Card>
             </Pressable>
           );

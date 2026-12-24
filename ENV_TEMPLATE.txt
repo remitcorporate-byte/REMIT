@@ -49,12 +49,14 @@ USE_PAYSTACK_MOCK=false
 PAYSTACK_TIMEOUT_MS=30000
 # Set aside per salary for Paystack's transfer fee when checking its balance (kobo)
 PAYSTACK_TRANSFER_FEE_ALLOWANCE_KOBO=10000
+# Optional charge per employee on each payroll run (kobo). Off by default.
+PAYROLL_FEE_PER_EMPLOYEE_KOBO=0
 
 # ======================
-# EMAIL (Resend)
+# EMAIL (Brevo, free up to 300 a day)
 # ======================
-# Get from: https://app.sendgrid.com/settings/api_keys
-RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+# Create an API key under SMTP & API in your Brevo account
+BREVO_API_KEY=xkeysib-xxxxxxxxxxxxxxxxxxxxxxxx
 EMAIL_FROM=Paymeo <no-reply@localhost>
 
 # Alternative: Use Gmail SMTP (for development)

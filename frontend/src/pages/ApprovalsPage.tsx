@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Clock } from 'lucide-react'
 import { api, formatDate, formatNaira, formatShortDate } from '@/api'
 import { useAuth } from '@/auth/AuthContext'
 import { ApprovalCodeDialog } from '@/components/ApprovalCodeDialog'
-import { PayrollDetailSheet } from '@/components/PayrollDetailSheet'
+import { useRouter } from '@/navigation/router'
 import { Badge } from '@/components/shadcn/badge'
 import { Button } from '@/components/shadcn/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card'
@@ -15,6 +15,7 @@ import { getApprovalBlocker, labelFor, statusBadgeVariant } from '@/labels'
 import type { Payroll } from '@/types'
 
 export function ApprovalsPage() {
+  const { navigate } = useRouter()
   const { user, can } = useAuth()
   const canReadTeam = can('team.read')
 
@@ -22,7 +23,6 @@ export function ApprovalsPage() {
   const payrolls = useLoad(() => api.payrolls(''))
   const team = useLoad(() => (canReadTeam ? api.team() : Promise.resolve(null)), [canReadTeam])
 
-  const [reviewId, setReviewId] = useState<string | null>(null)
   const [approveTarget, setApproveTarget] = useState<Payroll | null>(null)
 
   const pendingRuns = useMemo(() => {
@@ -37,7 +37,7 @@ export function ApprovalsPage() {
   )
 
   const available = dashboard.data?.availableBalance ?? 0
-  const pendingTotal = pendingRuns.reduce((sum, run) => sum + run.totalAmount, 0)
+  const pendingTotal = pendingRuns.reduce((sum, run) => sum + run.totalDebit, 0)
 
   const reloadAll = () => {
     dashboard.reload()
@@ -119,8 +119,8 @@ export function ApprovalsPage() {
           {pendingRuns.length ? (
             <div className="grid grid-cols-1 gap-4">
               {pendingRuns.map((run) => {
-                const covered = available >= run.totalAmount
-                const shortfall = Math.max(0, run.totalAmount - available)
+                const covered = available >= run.totalDebit
+                const shortfall = Math.max(0, run.totalDebit - available)
                 const preparer = run.createdBy
                   ? `${run.createdBy.firstName} ${run.createdBy.lastName}`
                   : 'Team member'
@@ -131,7 +131,7 @@ export function ApprovalsPage() {
                       <div className="grid gap-2">
                         <div className="flex flex-wrap items-baseline gap-3">
                           <span className="text-2xl font-extrabold tracking-tight tabular-nums text-foreground">
-                            {formatNaira(run.totalAmount)}
+                            {formatNaira(run.totalDebit)}
                           </span>
                           <span className="text-sm font-semibold text-muted-foreground">
                             for {run.employeeCount || run._count?.payrollEmployees || 0}{' '}
@@ -159,7 +159,7 @@ export function ApprovalsPage() {
                       </div>
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <Button variant="outline" onClick={() => setReviewId(run.id)}>
+                        <Button variant="outline" onClick={() => navigate('payrolls', { page: run.id })}>
                           Review
                           <ArrowRight className="h-4 w-4" />
                         </Button>
@@ -210,7 +210,7 @@ export function ApprovalsPage() {
                   </TableHeader>
                   <TableBody>
                     {historyRuns.map((run) => (
-                      <TableRow key={run.id} className="cursor-pointer" onClick={() => setReviewId(run.id)}>
+                      <TableRow key={run.id} className="cursor-pointer" onClick={() => navigate('payrolls', { page: run.id })}>
                         <TableCell className="font-semibold text-foreground">
                           {formatShortDate(run.scheduledDate)}
                         </TableCell>
@@ -219,13 +219,13 @@ export function ApprovalsPage() {
                           {run.employeeCount || run._count?.payrollEmployees || 0}
                         </TableCell>
                         <TableCell className="text-right font-bold tabular-nums text-foreground">
-                          {formatNaira(run.totalAmount)}
+                          {formatNaira(run.totalDebit)}
                         </TableCell>
                         <TableCell>
                           <Badge variant={statusBadgeVariant(run.status)}>{labelFor(run.status)}</Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setReviewId(run.id) }}>
+                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); navigate('payrolls', { page: run.id }) }}>
                             Inspect
                           </Button>
                         </TableCell>
@@ -241,12 +241,6 @@ export function ApprovalsPage() {
         </TabsContent>
       </Tabs>
 
-      <PayrollDetailSheet
-        payrollId={reviewId}
-        onClose={() => setReviewId(null)}
-        onChanged={reloadAll}
-        availableBalance={dashboard.data?.availableBalance ?? null}
-      />
 
       <ApprovalCodeDialog
         payroll={approveTarget}

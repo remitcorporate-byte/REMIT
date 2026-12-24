@@ -37,9 +37,10 @@ export type NavigationItem = {
 }
 
 export type NavigateOptions = {
-  addEmployee?: boolean
-  preparePayroll?: boolean
-  payrollId?: string
+  /** A page inside the section: "new", an id, or an id followed by "/edit". */
+  page?: string | null
+  /** Swap the current history entry, so Back skips it. */
+  replace?: boolean
 }
 
 export type NavigateFn = (view: View, opts?: NavigateOptions) => void
@@ -99,4 +100,13 @@ export function getNavigationForRole(
   if (!role || role === 'EMPLOYEE') return []
   const items = ROLE_NAVIGATION[role] || ROLE_NAVIGATION.VIEWER
   return items.filter((item) => can(item.permission))
+}
+
+/** Heading for a page inside a section; null when the section itself is open. */
+export function pageHeadline(view: View, page: string | null): string | null {
+  if (!page) return null
+  if (view === 'employees') return page === 'new' ? 'Add employee' : page.endsWith('/edit') ? 'Edit employee' : 'Employee'
+  if (view === 'payrolls') return page === 'new' ? 'New payroll' : 'Payroll run'
+  if (view === 'support') return page === 'new' ? 'New ticket' : 'Ticket'
+  return null
 }

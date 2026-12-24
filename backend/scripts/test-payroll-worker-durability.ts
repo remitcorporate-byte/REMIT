@@ -131,7 +131,7 @@ async function main() {
     });
     await tx.wallet.update({
       where: { companyId },
-      data: { reservedBalance: { decrement: 100_000 } },
+      data: { reservedBalance: { decrement: 150_000 } },
     });
   });
 
@@ -169,8 +169,8 @@ async function main() {
     await tx.wallet.update({
       where: { companyId },
       data: {
-        balance: { decrement: payrollEmployee.amount },
-        reservedBalance: { decrement: payrollEmployee.amount },
+        balance: { decrement: payrollEmployee.amount + payrollEmployee.serviceFee },
+        reservedBalance: { decrement: payrollEmployee.amount + payrollEmployee.serviceFee },
       },
     });
     await tx.transaction.create({
@@ -181,6 +181,7 @@ async function main() {
         payrollEmployeeId: payrollEmployee.id,
         type: 'PAYROLL_DEBIT',
         amount: payrollEmployee.amount,
+        fee: payrollEmployee.serviceFee,
         status: 'PENDING',
         description: 'Simulated transfer dispatched before worker crash',
         paystackReference: `PAY_stale_${timestamp}`,
@@ -225,7 +226,7 @@ async function main() {
   const wallet = await prisma.wallet.findUnique({ where: { companyId } });
   assert(wallet?.reservedBalance === 0, 'All tested payroll reservations should be released once');
   assert(
-    wallet?.balance === 200_000,
+    wallet?.balance === 50_000,
     `Wallet should be debited exactly three times; got ${wallet?.balance}`
   );
 

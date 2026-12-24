@@ -60,6 +60,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   PAYROLL_DRAFT_UPDATED: 'Updated a payroll draft',
   PAYROLL_SUBMITTED: 'Submitted payroll for approval',
   PAYROLL_APPROVED: 'Approved a payroll run',
+  PAYROLL_SCHEDULE_EXPORTED: 'Downloaded a tax or pension schedule',
   PAYROLL_CANCELLED: 'Cancelled a payroll run',
   PAYROLL_RETRY_REQUESTED: 'Retried failed payroll transfers',
   APPROVAL_CODE_ISSUED: 'Requested a payroll approval code',
@@ -116,6 +117,8 @@ export function auditSentence(entry: AuditLog): string {
       return `${actor} prepared a new payroll draft`
     case 'PAYROLL_SUBMITTED':
       return `${actor} submitted a payroll run for approval`
+    case 'PAYROLL_SCHEDULE_EXPORTED':
+      return `${actor} downloaded a ${meta.kind === 'pension' ? 'pension' : 'PAYE'} schedule`
     case 'PAYROLL_APPROVED':
       return `${actor} approved a payroll run`
     case 'PAYROLL_CANCELLED':

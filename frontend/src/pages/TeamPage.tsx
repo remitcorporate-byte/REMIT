@@ -216,9 +216,8 @@ export function TeamPage() {
         ) : null}
       </div>
 
-      {/* Main grid: Access table + Setup checklist / System health */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="lg:col-span-8">
+      <div className="grid grid-cols-1 gap-5">
+        <Card>
           <CardHeader>
             <CardTitle>Workspace access</CardTitle>
             <CardDescription>
@@ -243,9 +242,9 @@ export function TeamPage() {
                   <TableRow>
                     <TableHead>Person</TableHead>
                     <TableHead>Role</TableHead>
-                    <TableHead>Last active</TableHead>
-                    <TableHead>Status</TableHead>
-                    {canManageTeam ? <TableHead className="text-right">Actions</TableHead> : null}
+                    <TableHead className="hidden md:table-cell">Last active</TableHead>
+                    <TableHead className="hidden sm:table-cell">Status</TableHead>
+                    {canManageTeam ? <TableHead className="px-2 text-right sm:px-4"><span className="max-sm:sr-only">Actions</span></TableHead> : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -261,7 +260,7 @@ export function TeamPage() {
                             </span>
                             {isSelf ? <Badge variant="outline">You</Badge> : null}
                           </div>
-                          <div className="text-xs text-muted-foreground">{member.email}</div>
+                          <div className="break-all text-xs text-muted-foreground">{member.email}</div>
                         </TableCell>
                         <TableCell>
                           {editable && member.isActive ? (
@@ -270,7 +269,7 @@ export function TeamPage() {
                               disabled={busyMemberId === member.id}
                               onValueChange={(value) => void handleRoleChange(member, value as AssignableTeamRole)}
                             >
-                              <SelectTrigger className="h-8 w-32 text-xs">
+                              <SelectTrigger className="h-8 w-24 text-xs sm:w-32">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -287,16 +286,16 @@ export function TeamPage() {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
+                        <TableCell className="hidden whitespace-nowrap text-xs md:table-cell text-muted-foreground">
                           {member.lastActiveAt ? formatDate(member.lastActiveAt) : 'Not signed in yet'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden sm:table-cell">
                           <Badge variant={member.isActive ? 'success' : 'destructive'}>
                             {member.isActive ? 'Active' : 'Deactivated'}
                           </Badge>
                         </TableCell>
                         {canManageTeam ? (
-                          <TableCell className="text-right">
+                          <TableCell className="px-2 text-right sm:px-4">
                             {editable && member.isActive ? (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -347,32 +346,34 @@ export function TeamPage() {
           </CardContent>
         </Card>
 
-        <div className="grid content-start gap-5 lg:col-span-4">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Setup checklist</CardTitle>
-                <Badge variant={doneCount === checklist.length ? 'success' : 'secondary'}>
-                  {doneCount}/{checklist.length}
-                </Badge>
-              </div>
-              <CardDescription>Keep company access and payroll readiness complete</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-2.5">
-              {checklist.map((item) => (
-                <div key={item.label} className="flex items-center gap-2.5 text-sm">
-                  {item.done ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087454] dark:text-[#2be8a6]" />
-                  ) : (
-                    <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
-                  <span className={item.done ? 'text-muted-foreground line-through' : 'font-medium text-foreground'}>
-                    {item.label}
-                  </span>
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          {doneCount < checklist.length ? (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Setup checklist</CardTitle>
+                  <Badge variant={doneCount === checklist.length ? 'success' : 'secondary'}>
+                    {doneCount}/{checklist.length}
+                  </Badge>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
+                <CardDescription>Keep company access and payroll readiness complete</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-2.5">
+                {checklist.map((item) => (
+                  <div key={item.label} className="flex items-center gap-2.5 text-sm">
+                    {item.done ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087454] dark:text-[#2be8a6]" />
+                    ) : (
+                      <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    )}
+                    <span className={item.done ? 'text-muted-foreground line-through' : 'font-medium text-foreground'}>
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader>

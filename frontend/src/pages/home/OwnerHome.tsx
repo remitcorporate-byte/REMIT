@@ -80,7 +80,7 @@ export function OwnerHome({ onNavigate }: { onNavigate: NavigateFn }) {
   })
 
   const pendingRuns = dashboard.data?.pendingApprovalPayrolls || []
-  const pendingTotal = pendingRuns.reduce((sum, run) => sum + run.totalAmount, 0)
+  const pendingTotal = pendingRuns.reduce((sum, run) => sum + run.totalDebit, 0)
   const available = dashboard.data?.availableBalance ?? 0
   const reserved = dashboard.data?.reservedBalance ?? 0
 
@@ -270,7 +270,7 @@ export function OwnerHome({ onNavigate }: { onNavigate: NavigateFn }) {
                     {formatShortDate(nextScheduled.scheduledDate)}
                   </div>
                   <p className="mt-2.5 text-xs text-muted-foreground">
-                    {formatNaira(nextScheduled.totalAmount)} for {nextScheduled.employeeCount}{' '}
+                    {formatNaira(nextScheduled.totalDebit)} for {nextScheduled.employeeCount}{' '}
                     {nextScheduled.employeeCount === 1 ? 'person' : 'people'}
                   </p>
                 </>
@@ -502,8 +502,8 @@ export function OwnerHome({ onNavigate }: { onNavigate: NavigateFn }) {
                     <TableRow>
                       <TableHead>Person</TableHead>
                       <TableHead>Role</TableHead>
-                      <TableHead>Last active</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead className="hidden md:table-cell">Last active</TableHead>
+                      <TableHead className="hidden md:table-cell">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -520,10 +520,10 @@ export function OwnerHome({ onNavigate }: { onNavigate: NavigateFn }) {
                             {labelFor(member.role)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
+                        <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
                           {member.lastActiveAt ? formatDate(member.lastActiveAt) : 'Not signed in yet'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden md:table-cell">
                           <Badge variant={member.isActive ? 'success' : 'destructive'}>
                             {member.isActive ? 'Active' : 'Deactivated'}
                           </Badge>

@@ -30,6 +30,8 @@ services:
         sync: false
       - key: FIELD_ENCRYPTION_KEY
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM

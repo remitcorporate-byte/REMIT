@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { api, formatDate, formatNaira } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-provider';
+import { DeductionFields, deductionPayload, PayBreakdown, type DeductionForm } from '@/src/components/pay-breakdown';
 import { AvatarInitials, Badge, Button, Card, ErrorMessage, Field, Screen } from '@/src/components/ui';
 import type { ThemeColors } from '@/src/constants/theme';
 import { confirmAction } from '@/src/lib/confirm';
@@ -24,6 +25,7 @@ export default function EmployeeDetailsScreen() {
   });
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [deductions, setDeductions] = useState<DeductionForm | null>(null);
   const data = employee.data;
 
   const startEdit = () => {
@@ -40,6 +42,14 @@ export default function EmployeeDetailsScreen() {
       bankCode: data.bankCode,
       accountNumber: data.accountNumber,
       nextPaymentDate: data.nextPaymentDate ? data.nextPaymentDate.slice(0, 10) : '',
+    });
+    setDeductions({
+      payeEnabled: data.payeEnabled,
+      pensionEnabled: data.pensionEnabled,
+      annualRent: data.annualRent ? String(data.annualRent / 100) : '',
+      taxId: data.taxId || '',
+      pensionProvider: data.pensionProvider || '',
+      pensionPin: data.pensionPin || '',
     });
     setEditing(true);
   };
@@ -60,7 +70,9 @@ export default function EmployeeDetailsScreen() {
         bankCode: form.bankCode,
         accountNumber: form.accountNumber,
         paymentFrequency: data?.paymentFrequency,
-        nextPaymentDate: form.nextPaymentDate ? new Date(form.nextPaymentDate + 'T00:00:00.000Z').toISOString() : undefined,
+        // Unchanged: keep the saved time of day, which this date-only field does not show.
+        nextPaymentDate: form.nextPaymentDate && form.nextPaymentDate === data?.nextPaymentDate?.slice(0, 10) ? data.nextPaymentDate : form.nextPaymentDate ? new Date(form.nextPaymentDate + 'T00:00:00.000Z').toISOString() : undefined,
+        ...(deductions && deductionPayload(deductions)),
       }),
     onSuccess: async () => {
       setEditing(false);
@@ -111,7 +123,16 @@ export default function EmployeeDetailsScreen() {
             <View style={styles.half}><Field label="Department" value={form.department || ''} onChangeText={set('department')} /></View>
             <View style={styles.half}><Field label="Position" value={form.position || ''} onChangeText={set('position')} /></View>
           </View>
-          <Field label="Salary (NGN)" keyboardType="numeric" value={form.salary || ''} onChangeText={set('salary')} />
+          <Field label="Salary before deductions (NGN)" keyboardType="numeric" value={form.salary || ''} onChangeText={set('salary')} />
+          {deductions ? (
+            <DeductionFields
+              form={deductions}
+              onChange={(patch) => setDeductions((current) => current && { ...current, ...patch })}
+              paymentFrequency={data.paymentFrequency}
+              salary={form.salary || ''}
+              saved={data}
+            />
+          ) : null}
           <Field label="Bank name" value={form.bankName || ''} onChangeText={set('bankName')} />
           <Field label="Bank code" value={form.bankCode || ''} onChangeText={set('bankCode')} />
           <Field label="Account number" keyboardType="numeric" maxLength={10} value={form.accountNumber || ''} onChangeText={set('accountNumber')} />
@@ -132,7 +153,7 @@ export default function EmployeeDetailsScreen() {
           <Text style={styles.sectionTitle}>Employment and payout</Text>
           <Info label="Department" styles={styles} value={data.department || 'Not set'} />
           <Info label="Position" styles={styles} value={data.position || 'Not set'} />
-          <Info label="Salary" styles={styles} value={formatNaira(data.salary)} />
+          <PayBreakdown pay={data.pay} />
           <Info label="Frequency" styles={styles} value={labelFor(data.paymentFrequency)} />
           <Info label="Next payment" styles={styles} value={formatDate(data.nextPaymentDate)} />
           <Info label="Bank" styles={styles} value={data.bankName} />

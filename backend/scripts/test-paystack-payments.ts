@@ -1,7 +1,8 @@
 /**
  * Money-safety checks against a fake Paystack. Start the API with
  * USE_PAYSTACK_MOCK=false, PAYSTACK_BASE_URL=http://127.0.0.1:5999 and a
- * PAYSTACK_SECRET_KEY that does not begin with sk_test_, then run this script
+ * PAYSTACK_SECRET_KEY that does not begin with sk_test_ and
+ * PAYROLL_FEE_PER_EMPLOYEE_KOBO=50000, then run this script
  * with the same environment and BASE_URL.
  */
 import crypto from 'node:crypto';
@@ -141,7 +142,7 @@ async function main() {
   check((await row(failed))?.status === 'PENDING', 'a repeated old failure event does not touch the new transfer');
   const now = fake.transfers.get((await row(failed))!.paystackReference!)!; now.status = 'success';
   await webhook('transfer.success', { reference: now.reference, transfer_code: now.code, amount: now.amount, currency: 'NGN' });
-  check(await state(failed) === 'COMPLETED' && (await wallet()).balance === refunded - 200_000, 'the retry completes and the wallet is charged once');
+  check(await state(failed) === 'COMPLETED' && (await wallet()).balance === refunded - 250_000, 'the retry completes and the wallet is charged once, with one fee');
 
   fake.transfer = 'reject';
   const rejected = await submitted([staff.id]); await approve(rejected);
@@ -178,7 +179,7 @@ async function main() {
   const held = await submitted([staff.id]); const requests = fake.requests; await approve(held);
   await until('a payroll Paystack cannot cover waits', async () => Boolean((await prisma.payroll.findUniqueOrThrow({ where: { id: held } })).failureReason));
   await processPayroll({ payrollId: held, companyId });
-  check(await state(held) === 'SCHEDULED' && fake.requests === requests && (await wallet()).reservedBalance === 200_000, 'nobody is paid and the money stays reserved');
+  check(await state(held) === 'SCHEDULED' && fake.requests === requests && (await wallet()).reservedBalance === 250_000, 'nobody is paid and the money stays reserved');
   check(await prisma.auditLog.count({ where: { entityId: held, action: 'PAYROLL_ON_HOLD' } }) === 1, 'the company is told once');
   fake.balance = 1e12; fake.transfer = 'otp';
   await processPayroll({ payrollId: held, companyId });
@@ -201,6 +202,52 @@ async function main() {
   await prisma.payroll.updateMany({ where: { id: { in: [a, b] } }, data: { scheduledDate: new Date(Date.now() + 86_400_000) } });
   const codes = (await Promise.all([approve(a), approve(b)])).map((r) => r.status).sort();
   check(codes.join() === '200,400', 'two payrolls cannot both reserve the same NGN 30 million');
+
+  console.log('Tax, pension and the NGN 500 fee');
+  const deductions = { payeEnabled: true, pensionEnabled: true, annualRent: 250_000_000, taxId: 'TIN-0099887766', pensionProvider: 'Test Pensions', pensionPin: 'PEN100200300400' };
+  const preview = (await axios.post(`${BASE_URL}/employees/pay-preview`, { salary: 12_000_000, ...deductions }, auth)).data.data;
+  check(preview.net === 11_009_000 && preview.paye === 31_000 && preview.annual.paye === 372_000 && preview.serviceFee === 50_000, 'the preview matches the worked example');
+  const taxed = (await axios.post(`${BASE_URL}/employees`, { ...employeeBody(12_000_000), ...deductions, phone: null }, auth)).data.data;
+  const storedIds = await prisma.employee.findUniqueOrThrow({ where: { id: taxed.id } });
+  check(taxed.pay.net === 11_009_000 && taxed.taxId === 'TIN-0099887766', 'the employee is returned with take-home pay and readable tax ID');
+  check(storedIds.taxId!.startsWith('enc:v1:') && storedIds.pensionPin!.startsWith('enc:v1:'), 'tax ID and pension PIN are encrypted in the database');
+  const walletBefore = (await wallet()).balance;
+  const reservedBefore = (await wallet()).reservedBalance;
+  const taxedRun = await submitted([taxed.id]);
+  await axios.put(`${BASE_URL}/employees/${taxed.id}`, { salary: 99_000_000 }, auth);
+  await prisma.payroll.update({ where: { id: taxedRun }, data: { scheduledDate: new Date(Date.now() + 86_400_000) } });
+  await approve(taxedRun);
+  check((await wallet()).reservedBalance === reservedBefore + 11_059_000, 'approval reserves take-home pay plus the fee, at the salary that was submitted');
+  await prisma.payroll.update({ where: { id: taxedRun }, data: { scheduledDate: new Date(Date.now() - 1000) } });
+  await processPayroll({ payrollId: taxedRun, companyId });
+  const taxedSent = fake.transfers.get((await row(taxedRun))!.paystackReference!)!;
+  check(taxedSent.amount === 11_009_000, 'Paystack is asked to send take-home pay only');
+  check((await wallet()).balance === walletBefore - 11_059_000 && (await wallet()).reservedBalance === reservedBefore, 'the wallet pays take-home pay plus one fee');
+  const dueNothing = await axios.get(`${BASE_URL}/payrolls/${taxedRun}/schedules/paye`, auth);
+  check(!dueNothing.data.includes('TIN-0099887766'), 'an unpaid salary is not on the tax schedule');
+  taxedSent.status = 'reversed';
+  const reversal = { reference: taxedSent.reference, transfer_code: taxedSent.code };
+  await Promise.all([webhook('transfer.reversed', reversal), webhook('transfer.reversed', reversal), reconcilePendingTransfers({ transactionIds: [(await row(taxedRun))!.id] })]);
+  check((await wallet()).balance === walletBefore, 'a failed salary returns the pay and the fee, once');
+  await retry(taxedRun);
+  await until('the retry sends it again', async () => { const t = await row(taxedRun); return Boolean(t?.paystackTransferId && t.paystackTransferId !== taxedSent.code); });
+  const again = fake.transfers.get((await row(taxedRun))!.paystackReference!)!; again.status = 'success';
+  await webhook('transfer.success', { reference: again.reference, transfer_code: again.code });
+  check((await wallet()).balance === walletBefore - 11_059_000 && await state(taxedRun) === 'COMPLETED', 'after the retry the wallet is charged once');
+  const detail = (await axios.get(`${BASE_URL}/payrolls/${taxedRun}`, auth)).data.data;
+  check(detail.deductions.paye === 31_000 && detail.deductions.employeePension === 960_000 && detail.deductions.employerPension === 1_200_000 && detail.totalDebit === 11_059_000, 'the run shows what is owed for tax and pension');
+  const paye = (await axios.get(`${BASE_URL}/payrolls/${taxedRun}/schedules/paye`, auth)).data as string;
+  const pension = (await axios.get(`${BASE_URL}/payrolls/${taxedRun}/schedules/pension`, auth)).data as string;
+  check(paye.includes('"TIN-0099887766","120000.00","9600.00","310.00"'), 'the tax schedule has the tax ID and amounts');
+  check(pension.includes('"Test Pensions","PEN100200300400","120000.00","9600.00","12000.00","21600.00"'), 'the pension schedule has the PIN and both contributions');
+  // A run prepared before this release has no fee and no gross figure.
+  const legacy = await submitted([staff.id]);
+  await prisma.payroll.update({ where: { id: legacy }, data: { serviceFee: 0, scheduledDate: new Date(Date.now() + 86_400_000) } });
+  await prisma.payrollEmployee.updateMany({ where: { payrollId: legacy }, data: { serviceFee: 0, grossAmount: null } });
+  const legacyReserve = (await wallet()).reservedBalance; await approve(legacy);
+  check((await wallet()).reservedBalance === legacyReserve + 200_000, 'a run from before this release is not charged a fee');
+  await cancel(legacy);
+  check((await wallet()).reservedBalance === legacyReserve, 'and cancelling it returns exactly that');
 
   console.log('Webhook volume');
   const statuses = await Promise.all(Array.from({ length: 150 }, () => webhook('transfer.success', { reference: 'unknown' })));

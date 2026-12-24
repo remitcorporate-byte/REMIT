@@ -79,6 +79,36 @@ export type Wallet = {
   currency: string
 }
 
+export type PayAmounts = {
+  gross: number
+  paye: number
+  employeePension: number
+  employerPension: number
+  net: number
+  serviceFee: number
+}
+
+export type PayPreview = PayAmounts & {
+  annual: {
+    periods: number
+    gross: number
+    employeePension: number
+    rentRelief: number
+    taxableIncome: number
+    paye: number
+    taxExempt: boolean
+    bands: Array<{ rate: number; income: number; tax: number }>
+  }
+}
+
+export type PaySettings = {
+  salary: number
+  paymentFrequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'
+  payeEnabled: boolean
+  pensionEnabled: boolean
+  annualRent: number
+}
+
 export type Employee = {
   id: string
   firstName: string
@@ -91,7 +121,15 @@ export type Employee = {
   accountNumberLast4?: string | null
   accountName?: string
   paystackRecipientCode?: string | null
+  /** Before deductions, for one pay period. */
   salary: number
+  payeEnabled: boolean
+  pensionEnabled: boolean
+  annualRent: number
+  taxId?: string | null
+  pensionProvider?: string | null
+  pensionPin?: string | null
+  pay: PayAmounts
   department?: string | null
   position?: string | null
   paymentFrequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'
@@ -99,7 +137,7 @@ export type Employee = {
   isActive: boolean
   createdAt?: string
   transactions?: Transaction[]
-  payrollEmployees?: Array<{ id: string; amount: number; status: Transaction['status']; payroll?: { scheduledDate: string; status: PayrollStatus } | null }>
+  payrollEmployees?: Array<{ id: string; payrollId: string; amount: number; status: Transaction['status']; payroll: { scheduledDate: string; status: PayrollStatus } }>
 }
 
 export type PayrollStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'SCHEDULED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
@@ -117,7 +155,14 @@ export type BankVerification = {
 
 export type PayrollEmployee = {
   id: string
+  /** Take-home pay sent to the employee. */
   amount: number
+  serviceFee: number
+  /** Missing for people who may not see salaries; null on runs made before deductions existed. */
+  grossAmount?: number | null
+  payeAmount?: number
+  employeePension?: number
+  employerPension?: number
   status: Transaction['status']
   employee: {
     id: string
@@ -128,6 +173,12 @@ export type PayrollEmployee = {
     accountName?: string
     salary?: number
     accountNumberLast4?: string | null
+    position?: string | null
+    department?: string | null
+    paymentFrequency?: Employee['paymentFrequency']
+    taxId?: string | null
+    pensionProvider?: string | null
+    pensionPin?: string | null
   }
   transaction?: Pick<Transaction, 'id' | 'status' | 'paystackReference' | 'paystackTransferId' | 'createdAt'> & {
     updatedAt?: string
@@ -151,12 +202,17 @@ export type Payroll = {
   failureReason?: string | null
   status: PayrollStatus
   totalAmount: number
+  serviceFee: number
+  /** Salaries plus Paymeo's fee: what the wallet must cover. */
+  totalDebit: number
+  deductions?: { paye: number; employeePension: number; employerPension: number }
   employeeCount: number
   note?: string | null
   createdById?: string | null
   createdBy?: PayrollActor | null
   approvedBy?: PayrollActor | null
   payrollEmployees?: PayrollEmployee[]
+  company?: { name: string; address?: string | null }
   _count?: {
     payrollEmployees: number
   }
@@ -166,6 +222,7 @@ export type Transaction = {
   id: string
   type: 'DEPOSIT' | 'WITHDRAWAL' | 'PAYROLL_DEBIT' | 'REFUND'
   amount: number
+  fee?: number
   status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REVERSED'
   description?: string | null
   paystackReference?: string | null

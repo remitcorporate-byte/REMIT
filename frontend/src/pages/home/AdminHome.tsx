@@ -10,7 +10,6 @@ import {
 } from 'lucide-react'
 import { api, formatDate, formatNaira, formatShortDate } from '@/api'
 import { useAuth } from '@/auth/AuthContext'
-import { PayrollDetailSheet } from '@/components/PayrollDetailSheet'
 import { Badge } from '@/components/shadcn/badge'
 import { Button } from '@/components/shadcn/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card'
@@ -37,23 +36,23 @@ function compareToLastCompleted(runAmount: number, lastCompleted: Payroll | null
       sublabel: 'No completed run yet',
     }
   }
-  const diff = runAmount - lastCompleted.totalAmount
+  const diff = runAmount - lastCompleted.totalDebit
   if (diff === 0) {
     return {
       label: 'Same total as last completed run',
       direction: 'neutral' as const,
-      sublabel: `Last completed: ${formatNaira(lastCompleted.totalAmount)} on ${formatShortDate(lastCompleted.processedDate || lastCompleted.scheduledDate)}`,
+      sublabel: `Last completed: ${formatNaira(lastCompleted.totalDebit)} on ${formatShortDate(lastCompleted.processedDate || lastCompleted.scheduledDate)}`,
     }
   }
   const sign = diff > 0 ? '+' : '-'
   const pct =
-    lastCompleted.totalAmount > 0
-      ? ` (${sign}${Math.abs((diff / lastCompleted.totalAmount) * 100).toFixed(1).replace(/\.0$/, '')}%)`
+    lastCompleted.totalDebit > 0
+      ? ` (${sign}${Math.abs((diff / lastCompleted.totalDebit) * 100).toFixed(1).replace(/\.0$/, '')}%)`
       : ''
   return {
     label: `${sign}${formatNaira(Math.abs(diff))}${pct} vs last completed run`,
     direction: diff > 0 ? ('up' as const) : ('down' as const),
-    sublabel: `Last completed: ${formatNaira(lastCompleted.totalAmount)} on ${formatShortDate(lastCompleted.processedDate || lastCompleted.scheduledDate)}`,
+    sublabel: `Last completed: ${formatNaira(lastCompleted.totalDebit)} on ${formatShortDate(lastCompleted.processedDate || lastCompleted.scheduledDate)}`,
   }
 }
 
@@ -62,7 +61,6 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
   const dashboard = useLoad(api.dashboard)
   const payrolls = useLoad(() => api.payrolls(''))
 
-  const [reviewId, setReviewId] = useState<string | null>(null)
   const [failedDetails, setFailedDetails] = useState<Payroll[]>([])
 
   const allPayrolls = payrolls.data || []
@@ -149,7 +147,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
         list.push({
           payrollId: run.id,
           employeeName: run.note || `Payroll (${formatShortDate(run.scheduledDate)})`,
-          amount: run.totalAmount,
+          amount: run.totalDebit,
           scheduledDate: run.scheduledDate,
           reason: run.failureReason,
         })
@@ -188,9 +186,9 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
     )
   }
 
-  const primaryComparison = primaryRun ? compareToLastCompleted(primaryRun.totalAmount, lastCompletedRun) : null
-  const primaryCovered = primaryRun ? available >= primaryRun.totalAmount : true
-  const primaryShortfall = primaryRun ? Math.max(0, primaryRun.totalAmount - available) : 0
+  const primaryComparison = primaryRun ? compareToLastCompleted(primaryRun.totalDebit, lastCompletedRun) : null
+  const primaryCovered = primaryRun ? available >= primaryRun.totalDebit : true
+  const primaryShortfall = primaryRun ? Math.max(0, primaryRun.totalDebit - available) : 0
   const primaryPreparer = primaryRun?.createdBy
     ? `${primaryRun.createdBy.firstName} ${primaryRun.createdBy.lastName}`
     : 'HR team'
@@ -226,7 +224,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
               <div className="grid gap-2">
                 <div className="flex flex-wrap items-baseline gap-3">
                   <span className="text-4xl font-extrabold tracking-tight tabular-nums text-foreground">
-                    {formatNaira(primaryRun.totalAmount)}
+                    {formatNaira(primaryRun.totalDebit)}
                   </span>
                   <span className="text-base font-semibold text-muted-foreground">
                     for {primaryPeople} {primaryPeople === 1 ? 'person' : 'people'}
@@ -246,7 +244,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
               </div>
 
               <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                <Button size="lg" onClick={() => setReviewId(primaryRun.id)}>
+                <Button size="lg" onClick={() => onNavigate('payrolls', { page: primaryRun.id })}>
                   Review run
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -320,7 +318,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                   <span className="text-muted-foreground">Next payday:</span>
                   {nextPayday ? (
                     <strong className="text-foreground">
-                      {formatShortDate(nextPayday.scheduledDate)} ({formatNaira(nextPayday.totalAmount)} for{' '}
+                      {formatShortDate(nextPayday.scheduledDate)} ({formatNaira(nextPayday.totalDebit)} for{' '}
                       {nextPayday.employeeCount} {nextPayday.employeeCount === 1 ? 'person' : 'people'})
                     </strong>
                   ) : (
@@ -347,12 +345,12 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
           </CardHeader>
           <CardContent className="divide-y divide-border">
             {queuedRuns.map((run) => {
-              const covered = available >= run.totalAmount
+              const covered = available >= run.totalDebit
               const count = run.employeeCount || run._count?.payrollEmployees || 0
               const preparer = run.createdBy
                 ? `${run.createdBy.firstName} ${run.createdBy.lastName}`
                 : 'HR team'
-              const variance = compareToLastCompleted(run.totalAmount, lastCompletedRun)
+              const variance = compareToLastCompleted(run.totalDebit, lastCompletedRun)
               return (
                 <div
                   key={run.id}
@@ -361,7 +359,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                   <div className="grid gap-1">
                     <div className="flex flex-wrap items-baseline gap-2.5">
                       <strong className="text-lg font-extrabold tabular-nums text-foreground">
-                        {formatNaira(run.totalAmount)}
+                        {formatNaira(run.totalDebit)}
                       </strong>
                       <span className="text-xs font-semibold text-muted-foreground">
                         {count} {count === 1 ? 'person' : 'people'} · Payday {formatShortDate(run.scheduledDate)}
@@ -372,11 +370,11 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                       <span>Prepared by {preparer}</span>
                       <span>{variance.label}</span>
                       <Badge variant={covered ? 'success' : 'destructive'}>
-                        {covered ? 'Wallet covers run' : `Shortfall ${formatNaira(run.totalAmount - available)}`}
+                        {covered ? 'Wallet covers run' : `Shortfall ${formatNaira(run.totalDebit - available)}`}
                       </Badge>
                     </div>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setReviewId(run.id)}>
+                  <Button variant="outline" size="sm" onClick={() => onNavigate('payrolls', { page: run.id })}>
                     Review
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
@@ -415,7 +413,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                 </TableHeader>
                 <TableBody>
                   {recentlyDecidedRuns.map((run) => (
-                    <TableRow key={run.id} className="cursor-pointer" onClick={() => setReviewId(run.id)}>
+                    <TableRow key={run.id} className="cursor-pointer" onClick={() => onNavigate('payrolls', { page: run.id })}>
                       <TableCell className="font-semibold text-foreground">
                         {formatShortDate(run.scheduledDate)}
                       </TableCell>
@@ -424,7 +422,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                         {run.employeeCount || run._count?.payrollEmployees || 0}
                       </TableCell>
                       <TableCell className="text-right font-bold tabular-nums text-foreground">
-                        {formatNaira(run.totalAmount)}
+                        {formatNaira(run.totalDebit)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={statusBadgeVariant(run.status)}>{labelFor(run.status)}</Badge>
@@ -435,7 +433,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                           size="sm"
                           onClick={(event) => {
                             event.stopPropagation()
-                            setReviewId(run.id)
+                            onNavigate('payrolls', { page: run.id })
                           }}
                         >
                           Open
@@ -483,7 +481,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
                         <p className="mt-1 line-clamp-2 text-xs text-destructive">{item.reason}</p>
                       ) : null}
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => setReviewId(item.payrollId)}>
+                    <Button size="sm" variant="outline" onClick={() => onNavigate('payrolls', { page: item.payrollId })}>
                       Inspect
                     </Button>
                   </li>
@@ -499,12 +497,6 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
         </Card>
       </div>
 
-      <PayrollDetailSheet
-        payrollId={reviewId}
-        onClose={() => setReviewId(null)}
-        onChanged={reloadAll}
-        availableBalance={dashboard.data?.availableBalance ?? null}
-      />
     </div>
   )
 }

@@ -214,7 +214,7 @@ async function main() {
   const balanceAfterPayroll = await axios.get(`${BASE_URL}/wallet`, auth);
   assert(
     balanceAfterPayroll.data.data.balance ===
-      balanceAfterVerification - payrollRow.amount,
+      balanceAfterVerification - payrollRow.amount - payrollRow.serviceFee,
     'Payroll did not debit the expected wallet amount'
   );
 

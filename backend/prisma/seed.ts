@@ -8,7 +8,8 @@
  */
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { PaymentFrequency, PrismaClient, Role } from '@prisma/client';
+import { Employee, PaymentFrequency, PrismaClient, Role } from '@prisma/client';
+import { payrollLine } from '../src/payroll/payrollMoney';
 import { accountNumberLast4, encryptField } from '../src/utils/crypto';
 
 const prisma = new PrismaClient();
@@ -114,7 +115,7 @@ async function main() {
   await prisma.user.updateMany({ where: { id: { in: Object.values(users).map((u) => u.id) } }, data: { companyId: company.id } });
   const wallet = await prisma.wallet.create({ data: { companyId: company.id } });
 
-  const employees = [];
+  const employees: Employee[] = [];
   for (const [i, [firstName, lastName, department, position, salary, frequency]] of EMPLOYEES.entries()) {
     const bank = BANKS[i % BANKS.length];
     const accountNumber = String(1000000000 + ((i + 1) * 73_519_211) % 8_999_999_999).slice(0, 10);
@@ -134,6 +135,12 @@ async function main() {
           salary: naira(salary),
           department,
           position,
+          payeEnabled: true,
+          pensionEnabled: true,
+          annualRent: naira(i % 3 === 0 ? 1_200_000 : 0),
+          taxId: encryptField(`TIN-${20260000 + i}`),
+          pensionProvider: i % 2 ? 'Stanbic IBTC Pension' : 'ARM Pension',
+          pensionPin: encryptField(`PEN1002003004${String(i).padStart(2, '0')}`),
           paymentFrequency: frequency ?? 'MONTHLY',
           nextPaymentDate: daysFromNow(frequency === 'WEEKLY' ? 4 : frequency === 'BIWEEKLY' ? 9 : 17),
           paystackRecipientCode: `RCP_seed_${i}`,
@@ -142,6 +149,16 @@ async function main() {
     );
   }
   const monthly = employees.filter((e) => e.paymentFrequency === 'MONTHLY');
+
+  const line = (e: (typeof employees)[number]) => payrollLine({ ...e, salary: Number(e.salary), annualRent: Number(e.annualRent) });
+  const totals = (people: typeof employees) => {
+    const lines = people.map(line);
+    return {
+      totalAmount: lines.reduce((s, l) => s + l.amount, 0),
+      serviceFee: lines.reduce((s, l) => s + l.serviceFee, 0),
+      employeeCount: people.length,
+    };
+  };
 
   let balance = 0;
   let txIndex = 0;
@@ -160,25 +177,25 @@ async function main() {
   // Two completed monthly payrolls; the most recent has one failed transfer that was refunded.
   for (const [monthsBack, failIndex] of [[2, -1], [1, 3]] as const) {
     const date = monthsAgo(monthsBack);
-    const total = monthly.reduce((s, e) => s + e.salary, 0);
     const payroll = await prisma.payroll.create({
       data: {
         companyId: company.id, createdById: users.hr.id, approvedById: users.admin.id,
         scheduledDate: date, submittedAt: date, approvedAt: date, processedDate: date,
-        status: failIndex >= 0 ? 'FAILED' : 'COMPLETED', totalAmount: total, employeeCount: monthly.length,
+        status: failIndex >= 0 ? 'FAILED' : 'COMPLETED', ...totals(monthly),
         failureReason: failIndex >= 0 ? '1 employee transfer failed' : null,
         note: `${date.toLocaleString('en-NG', { month: 'long' })} salaries`, createdAt: date,
       },
     });
     for (const [i, e] of monthly.entries()) {
       const failed = i === failIndex;
+      const { employeeId, ...pay } = line(e);
       const pe = await prisma.payrollEmployee.create({
-        data: { payrollId: payroll.id, employeeId: e.id, amount: e.salary, status: failed ? 'FAILED' : 'SUCCESS', createdAt: date },
+        data: { payrollId: payroll.id, employeeId, ...pay, status: failed ? 'FAILED' : 'SUCCESS', createdAt: date },
       });
       await prisma.transaction.create({
         data: {
           companyId: company.id, walletId: wallet.id, employeeId: e.id, payrollEmployeeId: pe.id, type: 'PAYROLL_DEBIT',
-          amount: e.salary, status: failed ? 'FAILED' : 'SUCCESS',
+          amount: pay.amount, fee: pay.serviceFee, status: failed ? 'FAILED' : 'SUCCESS',
           description: `Payroll payment to ${e.firstName} ${e.lastName}`,
           paystackReference: `pay_${pe.id.replace(/-/g, '')}`.slice(0, 50), createdAt: date,
         },
@@ -186,12 +203,12 @@ async function main() {
       if (failed) {
         await prisma.transaction.create({
           data: {
-            companyId: company.id, walletId: wallet.id, employeeId: e.id, type: 'REFUND', amount: e.salary, status: 'SUCCESS',
+            companyId: company.id, walletId: wallet.id, employeeId: e.id, type: 'REFUND', amount: pay.amount, fee: pay.serviceFee, status: 'SUCCESS',
             description: `Refund for rejected transfer to ${e.firstName} ${e.lastName}`, createdAt: date,
           },
         });
       } else {
-        balance -= e.salary;
+        balance -= pay.amount + pay.serviceFee;
       }
     }
   }
@@ -201,21 +218,21 @@ async function main() {
   const pending = await prisma.payroll.create({
     data: {
       companyId: company.id, createdById: users.hr.id, scheduledDate: upcoming, submittedAt: new Date(),
-      status: 'PENDING_APPROVAL', totalAmount: monthly.reduce((s, e) => s + e.salary, 0), employeeCount: monthly.length,
+      status: 'PENDING_APPROVAL', ...totals(monthly),
       note: `${upcoming.toLocaleString('en-NG', { month: 'long' })} salaries`,
     },
   });
-  await prisma.payrollEmployee.createMany({ data: monthly.map((e) => ({ payrollId: pending.id, employeeId: e.id, amount: e.salary })) });
+  await prisma.payrollEmployee.createMany({ data: monthly.map((e) => ({ payrollId: pending.id, ...line(e) })) });
 
   // A draft for the weekly/biweekly staff.
   const casual = employees.filter((e) => e.paymentFrequency !== 'MONTHLY');
   const draft = await prisma.payroll.create({
     data: {
       companyId: company.id, createdById: users.hr.id, scheduledDate: daysFromNow(4), status: 'DRAFT',
-      totalAmount: casual.reduce((s, e) => s + e.salary, 0), employeeCount: casual.length, note: 'Weekly & bi-weekly staff',
+      ...totals(casual), note: 'Weekly & bi-weekly staff',
     },
   });
-  await prisma.payrollEmployee.createMany({ data: casual.map((e) => ({ payrollId: draft.id, employeeId: e.id, amount: e.salary })) });
+  await prisma.payrollEmployee.createMany({ data: casual.map((e) => ({ payrollId: draft.id, ...line(e) })) });
 
   await prisma.wallet.update({ where: { id: wallet.id }, data: { balance } });
 
