@@ -210,7 +210,7 @@ export function HrHome({ onNavigate }: { onNavigate: NavigateFn }) {
     }
   }
 
-  if (dashboard.loading && payrolls.loading && employees.loading) {
+  if ([dashboard, payrolls, employees].some((load) => load.loading && !load.data)) {
     return (
       <div className="grid grid-cols-1 gap-4">
         <Skeleton className="h-24 w-full rounded-xl" />

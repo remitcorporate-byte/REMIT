@@ -2,7 +2,7 @@
   "expo": {
     "name": "Paymeo",
     "slug": "paymeo-mobile",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "paymeo",
@@ -22,7 +22,7 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.paymeo.app",
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "output": "static",

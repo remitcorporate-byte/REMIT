@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler';
 import { payrollQueue } from '../queues/payroll.queue';
 import { roleHasPermission } from '../auth/permissions';
+import { paystackService } from '../services/paystack.service';
 
 const updateCompanySchema = z.object({
   name: z.string().min(1).optional(),
@@ -292,7 +293,7 @@ export const getSystemStatus = async (req: Request, res: Response, next: NextFun
         queueWaiting: queue.waiting ?? null,
         queueActive: queue.active ?? null,
         queueFailed: queue.failed ?? null,
-        paystackMode: process.env.USE_PAYSTACK_MOCK === 'true' ? 'mock' : 'live',
+        paystackMode: process.env.USE_PAYSTACK_MOCK === 'true' || paystackService.isTestMode ? 'mock' : 'live',
         frontendUrl: process.env.FRONTEND_URL || null,
       },
     });

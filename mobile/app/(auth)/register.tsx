@@ -69,7 +69,7 @@ export default function RegisterScreen() {
             secureTextEntry
             value={form.password}
           />
-          <Text style={styles.hint}>Use at least 8 characters.</Text>
+          <Text style={styles.hint}>Use at least 10 characters with a letter and a number.</Text>
           <ErrorMessage message={error} />
           <LegalAgreement />
           <Button disabled={!complete} loading={loading} onPress={handleRegister} title="Create account" />

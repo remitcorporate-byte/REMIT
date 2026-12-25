@@ -59,7 +59,7 @@ export default function ApprovalsScreen() {
       }>
       <PageHeading description="Review submitted payroll runs before releasing wallet funds." title="Approvals" hideTitle />
       <ErrorMessage message={dashboard.error instanceof Error ? dashboard.error.message : null} />
-      {dashboard.isLoading && payrolls.isLoading ? (
+      {dashboard.isLoading || payrolls.isLoading ? (
         <>
           <SkeletonCard lines={2} />
           <SkeletonCard lines={2} />

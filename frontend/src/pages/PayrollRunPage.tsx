@@ -38,6 +38,9 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
   const availableBalance = dashboard.data?.availableBalance
   const [approveOpen, setApproveOpen] = useState(false)
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'retry' | null>(null)
+  // Kept apart from the action, so the wording does not change while the box is closing.
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const askToConfirm = (action: 'cancel' | 'retry') => { setConfirmAction(action); setConfirmOpen(true) }
   const [busy, setBusy] = useState(false)
 
   const data = payroll.data
@@ -79,7 +82,7 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
         await api.retryPayroll(data.id)
         toast.success('Failed transfers queued for retry.')
       }
-      setConfirmAction(null)
+      setConfirmOpen(false)
       refreshAll()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Payroll action failed')
@@ -131,7 +134,7 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
               </Can>
               <Can permission="payroll.cancel">
                 {['DRAFT', 'PENDING_APPROVAL', 'SCHEDULED'].includes(data.status) ? (
-                  <Button variant="outline" size="lg" disabled={busy} onClick={() => setConfirmAction('cancel')}>Cancel run</Button>
+                  <Button variant="outline" size="lg" disabled={busy} onClick={() => askToConfirm('cancel')}>Cancel run</Button>
                 ) : null}
               </Can>
               <Can permission="payroll.submit">
@@ -146,7 +149,7 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
               </Can>
               <Can permission="payroll.retry">
                 {data.status === 'FAILED' ? (
-                  <Button size="lg" disabled={busy} onClick={() => setConfirmAction('retry')}>Retry failed transfers</Button>
+                  <Button size="lg" disabled={busy} onClick={() => askToConfirm('retry')}>Retry failed transfers</Button>
                 ) : null}
               </Can>
             </div>
@@ -300,9 +303,9 @@ export function PayrollRunPage({ payrollId }: { payrollId: string }) {
       />
 
       <AlertDialog
-        open={Boolean(confirmAction)}
+        open={confirmOpen}
         onOpenChange={(open) => {
-          if (!open) setConfirmAction(null)
+          if (!open) setConfirmOpen(false)
         }}
       >
         <AlertDialogContent>

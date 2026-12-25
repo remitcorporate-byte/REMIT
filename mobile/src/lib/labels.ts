@@ -214,12 +214,12 @@ export function deviceLabel(userAgent?: string | null, deviceName?: string | nul
           : 'Browser';
   const os = /Windows/.test(ua)
     ? 'Windows'
-    : /Mac OS/.test(ua)
-      ? 'Mac'
-      : /Android/.test(ua)
-        ? 'Android'
-        : /iPhone|iPad/.test(ua)
-          ? 'iPhone'
+    : /iPhone|iPad/.test(ua)
+      ? 'iPhone'
+      : /Mac OS/.test(ua)
+        ? 'Mac'
+        : /Android/.test(ua)
+          ? 'Android'
           : /Linux/.test(ua)
             ? 'Linux'
             : 'device';

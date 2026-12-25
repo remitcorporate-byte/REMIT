@@ -67,7 +67,7 @@ export function ViewerHome() {
         <RefreshControl colors={[colors.primary]} onRefresh={() => void onRefresh()} refreshing={refreshing} tintColor={colors.primary} />
       }>
       <ErrorMessage message={dashboard.error instanceof Error ? dashboard.error.message : null} />
-      {dashboard.isLoading && stats.isLoading ? (
+      {dashboard.isLoading || stats.isLoading ? (
         <>
           <SkeletonCard lines={2} />
           <SkeletonCard lines={2} />

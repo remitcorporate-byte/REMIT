@@ -115,7 +115,7 @@ export function AdminHome() {
       }>
       <PlanNotice />
       <ErrorMessage message={dashboard.error instanceof Error ? dashboard.error.message : null} />
-      {dashboard.isLoading && payrolls.isLoading ? (
+      {dashboard.isLoading || payrolls.isLoading ? (
         <>
           <SkeletonCard lines={3} />
           <SkeletonCard lines={2} />

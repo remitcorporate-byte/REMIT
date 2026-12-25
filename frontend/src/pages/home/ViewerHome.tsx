@@ -51,7 +51,7 @@ export function ViewerHome({ onNavigate }: { onNavigate: NavigateFn }) {
     }
   }
 
-  if (dashboard.loading && payrolls.loading && transactions.loading) {
+  if ([dashboard, payrolls, transactions].some((load) => load.loading && !load.data)) {
     return (
       <div className="grid grid-cols-1 gap-5">
         <Skeleton className="h-28 w-full rounded-xl" />

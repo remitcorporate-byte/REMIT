@@ -161,7 +161,7 @@ export function AdminHome({ onNavigate }: { onNavigate: NavigateFn }) {
     payrolls.reload()
   }
 
-  if (dashboard.loading && payrolls.loading) {
+  if ((dashboard.loading && !dashboard.data) || (payrolls.loading && !payrolls.data)) {
     return (
       <div className="grid grid-cols-1 gap-6">
         <Skeleton className="h-64 w-full rounded-xl" />
